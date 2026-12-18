@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="color-scheme" content="light dark" />
 <title>H_Tool</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
 <style>
   :root {
     --ico: 96px;
@@ -594,12 +594,12 @@
 
     /* ---------- 数据 ---------- */
     var DEFAULT_LINKS = [
-      { id: 'pdf-print',     cls: 't-green', ico: 'i-printer', name: 'PDF 批量打印', href: 'page/PDF批量打印.html' },
-      { id: 'pdf-book',      cls: 't-brick', ico: 'i-book',    name: 'PDF 工具箱',   href: 'page/pdfbook.html' },
-      { id: 'pdf-watermark', cls: 't-rose',  ico: 'i-stamp',   name: 'PDF 文字水印', href: 'page/PDF文字水印.html' },
-      { id: 'dji-gps',       cls: 't-blue',  ico: 'i-drone',   name: '无人机 GPS',  href: '大疆无人机GPS等信息查看器/index.html' },
+      { id: 'pdf-print',     cls: 't-green', ico: 'i-printer', name: 'PDF 批量打印', href: 'page/print.html' },
+      { id: 'pdf-book',      cls: 't-brick', ico: 'i-book',    name: 'PDF 工具箱',   href: 'page/booklet.html' },
+      { id: 'pdf-watermark', cls: 't-rose',  ico: 'i-stamp',   name: 'PDF 文字水印', href: 'page/watermark.html' },
+      { id: 'dji-gps',       cls: 't-blue',  ico: 'i-drone',   name: '无人机 GPS',  href: 'page/drone.html' },
       { id: 'adcp',          cls: 't-teal',  ico: 'i-wave',    name: '水文 ADCP',   href: 'page/adcp.html' },
-      { id: 'favicon',       cls: 't-plum',  ico: 'i-smile',   name: 'Favicon 测试', href: 'page/emoji-favicon-test.html' }
+      { id: 'favicon',       cls: 't-plum',  ico: 'i-smile',   name: 'Favicon 测试', href: 'page/favicon.html' }
     ];
     var DEFAULT_LAYOUT = [
       { name: '', tiles: ['pdf-print', 'pdf-book', 'pdf-watermark'] },
@@ -623,18 +623,21 @@
     var TILES = {};
     links.forEach(function (d) { TILES[d.id] = d; });
 
-    // 补齐损坏/旧版遗留数据中缺失的内置链接（只补应用清单，不动主页显示状态）
+    // 补齐缺失的内置链接 + 校正内置项 href（旧中文路径自动迁移到新英文路径），不动主页显示状态
     function restoreBuiltins() {
-      var added = false;
+      var changed = false;
       DEFAULT_LINKS.forEach(function (d) {
-        if (TILES[d.id]) return;
+        if (TILES[d.id]) {
+          if (TILES[d.id].href !== d.href) { TILES[d.id].href = d.href; changed = true; }
+          return;
+        }
         var at = links.findIndex(function (x) { return x && x.id && x.id > d.id; });
         if (at < 0) at = links.length;
         links.splice(at, 0, clone(d));
         TILES[d.id] = links[at];
-        added = true;
+        changed = true;
       });
-      if (added) writeJSON(LINKS_KEY, links);
+      if (changed) writeJSON(LINKS_KEY, links);
     }
     restoreBuiltins();
 

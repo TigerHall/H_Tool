@@ -1,7 +1,7 @@
 // 加载并渲染链接
 async function loadLinks() {
   try {
-    const response = await fetch('assets/links.json');
+    const response = await fetch('./links.json');
     const data = await response.json();
     const grid = document.querySelector('.grid');
     

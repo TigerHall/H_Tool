@@ -712,17 +712,17 @@
           });
         }
         async function loadDeps() {
-          if (typeof pdfjsLib === "undefined") await loadScript("vendor/pdf.min.js");
-          if (typeof PDFLib === "undefined") await loadScript("vendor/pdf-lib.min.js");
+          if (typeof pdfjsLib === "undefined") await loadScript("../assets/vendor/pdf.min.js");
+          if (typeof PDFLib === "undefined") await loadScript("../assets/vendor/pdf-lib.min.js");
         }
         async function initApp() {
           try { await loadDeps(); }
           catch (e) {
-            initLoading.querySelector("p").textContent = "❌ 本地 PDF 引擎加载失败，请确认 vendor/ 目录完整";
+            initLoading.querySelector("p").textContent = "❌ 本地 PDF 引擎加载失败，请确认 assets/vendor/ 目录完整";
             initLoading.querySelector(".spinner").style.display = "none";
             return;
           }
-          pdfjsLib.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.js";
+          pdfjsLib.GlobalWorkerOptions.workerSrc = "../assets/vendor/pdf.worker.min.js";
           initLoading.classList.add("hidden");
         }
         initApp();
