@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Emoji Favicon 测试台</title>
+<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext x='50' y='74' text-anchor='middle' font-size='100'%3E%F0%9F%93%96%3C/text%3E%3C/svg%3E" />
+<style>
+  :root{
+    --bg:#f6f7fb; --surface:#fff; --surface2:#f3f5fa; --line:#e3e7f0;
+    --txt:#1f2430; --dim:#667085; --dim2:#98a2b3;
+    --brand:#5b5bd6; --brand-soft:#eef0ff;
+    --ok:#1f9d6b; --warn:#d97706; --bad:#dc2626;
+    --radius:14px; --shadow:0 4px 18px rgba(31,36,48,.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;
+    background:var(--bg);color:var(--txt);-webkit-font-smoothing:antialiased;overflow:hidden}
+  .app{height:100vh;display:flex;flex-direction:column;gap:12px;padding:12px 16px 14px;max-width:1240px;margin:0 auto}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .measure{padding:12px 14px;flex:0 0 auto}
+
+  /* 三卡片：前两个偏正方形 + 第三个自适应 */
+  .cards{display:grid;grid-template-columns:170px 176px 1fr;gap:10px;align-items:stretch}
+  @media(max-width:980px){.cards{grid-template-columns:170px 176px}.grow{grid-column:1/-1}}
+  @media(max-width:560px){
+    .cards{grid-template-columns:1fr}
+    .grow{grid-column:auto}
+    #emojiCard,#playCard{aspect-ratio:1/1;justify-self:center;width:min(100%,260px)}
+  }
+  .mini{background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;min-width:0}
+
+  /* 卡片1：偏正方，上名字 / 中 canvas / 下 unicode，点卡复制 emoji */
+  #emojiCard{cursor:pointer;transition:.15s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+  #emojiCard:hover{border-color:var(--brand);background:var(--brand-soft)}
+  #emojiCard .nm{font-size:15px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  #emojiCard .pic{width:84px;height:84px;border:1px solid var(--line);border-radius:10px;background:#fff;
+    position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  #emojiCard canvas{width:82px;height:82px;display:block}
+  #emojiCard .pic::before,#emojiCard .pic::after{content:"";position:absolute;background:#e74c5c;opacity:.28;pointer-events:none}
+  #emojiCard .pic::before{left:50%;top:0;bottom:0;width:1px}
+  #emojiCard .pic::after{top:50%;left:0;right:0;height:1px}
+  #emojiCard .uni{font:11.5px/1.4 ui-monospace,monospace;color:var(--brand);white-space:nowrap}
+
+  /* 卡片2：偏正方，自动播放 */
+  #playCard{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:0}
+  .play{border:none;background:var(--brand);color:#fff;font-weight:800;font-size:12px;
+    padding:8px 18px;border-radius:999px;cursor:pointer;transition:.18s;white-space:nowrap;min-width:104px}
+  .play:hover{background:#4545b8}
+  .play.playing{background:#dc2626}
+  .playCard-slider{width:88px;accent-color:var(--brand)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+  .seg button{border:none;background:transparent;color:var(--dim);font-size:11.5px;font-weight:700;
+    padding:5px 12px;cursor:pointer;transition:.15s;white-space:nowrap}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--brand);color:#fff}
+
+  /* 卡片3：y 滑块 + 按钮 + 信息 + favicon 链接 */
+  .grow{display:flex;flex-direction:column;gap:8px;justify-content:center}
+  .yrow{display:flex;align-items:center;gap:9px}
+  .yrow input{flex:1;min-width:80px;accent-color:var(--brand)}
+  .yrow b{color:var(--brand);font:700 13px ui-monospace,monospace;min-width:38px;text-align:right}
+  .btns{display:flex;gap:6px}
+  .btns button{flex:1;border:1px solid var(--brand);background:var(--surface);color:var(--brand);
+    border-radius:7px;padding:5px 8px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .btns button:hover{background:var(--brand-soft)}
+  .info-list{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--dim)}
+  .info-list .it{white-space:nowrap}
+  .info-list b{font:700 11.5px ui-monospace,monospace;margin-left:3px}
+  .good{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  #copy{cursor:pointer}
+  #copy code{display:block;background:#1f2430;color:#cfe0f2;border-radius:7px;padding:6px 9px;
+    font:10.5px/1.4 ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:all}
+  #copy:hover code{color:#fff}
+
+  /* 块 2 */
+  .browse{flex:1;min-height:0;display:flex;flex-direction:column;padding:11px 14px}
+  .bhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:9px}
+  .bhead input[type=search]{flex:1;min-width:180px;border:1.5px solid var(--line);border-radius:9px;
+    padding:8px 12px;font-size:13px;background:var(--surface2);outline:none}
+  .bhead input[type=search]:focus{border-color:var(--brand)}
+  .bhead .cnt{font-size:11.5px;color:var(--dim2);white-space:nowrap}
+  .bhead .cnt b{color:var(--brand)}
+  .gridwrap{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:8px 4px 0 0}
+  .gridwrap::-webkit-scrollbar{width:8px}
+  .gridwrap::-webkit-scrollbar-thumb{background:#cbd2e0;border-radius:8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+  .cell{background:var(--surface2);border:1.5px solid var(--line);border-radius:11px;
+    height:76px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.14s;position:relative}
+  .cell:hover{border-color:var(--brand);transform:translateY(-1px)}
+  .cell.active{border-color:var(--brand);background:var(--brand-soft);box-shadow:0 0 0 2px var(--brand-soft)}
+  .cell .badge{position:absolute;top:3px;right:3px;min-width:23px;height:23px;
+    display:flex;align-items:center;justify-content:center;font:800 12px/1 ui-monospace,monospace;
+    border-radius:999px;padding:0 4px;z-index:2}
+  .cell .badge.q{background:#fff2d9;color:var(--warn);border:1px solid #ffdca8}
+  .cell .badge.ok{background:#e3f7ee;color:var(--ok);border:1px solid #a9e5c9}
+  .cell .badge.num{background:var(--surface);color:var(--brand);border:1px solid var(--brand)}
+  .cell .em{font-size:38px;line-height:1;
+    font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- 块 1：三卡片 -->
+  <section class="panel measure">
+    <div class="cards">
+      <!-- 卡片1：canvas 偏正方 -->
+      <div class="mini" id="emojiCard" title="点击复制这个 emoji">
+        <div class="nm" id="ename">book</div>
+        <div class="pic"><canvas id="cv" width="240" height="240"></canvas></div>
+        <div class="uni" id="euni">U+1F4D6</div>
+      </div>
+      <!-- 卡片2：自动播放 偏正方 -->
+      <div class="mini" id="playCard">
+        <button class="play" id="btnPlay" type="button">▶ 播放</button>
+        <input type="range" class="playCard-slider" id="speed" min="150" max="2000" step="50" value="600" title="拖动调整播放间隔" />
+        <span class="seg" id="orderSeg">
+          <button type="button" data-v="seq" class="on">顺序</button><button type="button" data-v="rand">随机</button>
+        </span>
+      </div>
+      <!-- 卡片3：y + 信息 + favicon 链接 -->
+      <div class="mini grow">
+        <div class="yrow"><input type="range" id="ySlider" min="55" max="92" step="0.5" value="74" /><b id="yVal">74</b></div>
+        <div class="btns"><button id="btnCenter" type="button">🎯 居中</button><button id="btnStd" type="button">y=70</button></div>
+        <div class="info-list">
+          <div class="it">最佳 y <b id="besty">—</b></div>
+          <div class="it">状态 <b id="quality">—</b></div>
+          <div class="it">尺寸 <b id="size">—</b></div>
+          <div class="it">偏移 <b id="offset">—</b></div>
+        </div>
+        <div id="copy" title="点击复制完整 favicon 代码"><code id="copyText">—</code></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 块 2 -->
+  <section class="panel browse">
+    <div class="bhead">
+      <input type="search" id="search" placeholder="🔍 搜索 emoji 名称…" />
+      <span class="cnt">共 <b id="total">0</b> · 已量 <b id="measured">0</b></span>
+    </div>
+    <div class="gridwrap" id="gridwrap"><div class="grid" id="grid"></div></div>
+  </section>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const LIST = [["book","📖"],["ocean","🌊"],["page facing up","📄"],["open file folder","📂"],["closed book","📕"],["printer","🖨️"],["frame with picture","🖼️"],["unlock","🔓"],["floppy disk","💾"],["white check mark","✅"],["warning","⚠️"],["x","❌"],["dart","🎯"],["mag","🔍"],["pushpin","📌"],["rocket","🚀"],["star","⭐"],["fire","🔥"],["bulb","💡"],["bar chart","📊"],["card index dividers","🗂️"],["hammer and wrench","🛠️"],["house","🏠"],["earth africa","🌍"],["heart","❤️"],["+1","👍"],["grinning","😀"],["camera","📷"],["bell","🔔"],["alarm clock","⏰"],["arrow down","⬇️"],["arrow up","⬆️"],["gear","⚙️"],["wrench","🔧"],["hammer","🔨"],["shield","🛡️"],["key","🔑"],["lock","🔒"],["email","✉️"],["e-mail","📧"],["telephone receiver","📞"],["date","📅"],["scissors","✂️"],["pencil2","✏️"],["sponge","🧽"],["memo","📝"],["clipboard","📋"],["abacus","🧮"],["battery","🔋"],["electric plug","🔌"],["car","🚗"],["airplane","✈️"],["ship","🚢"],["bike","🚲"],["train2","🚆"],["sunny","☀️"],["crescent moon","🌙"],["cloud","☁️"],["rain cloud","🌧️"],["snowflake","❄️"],["deciduous tree","🌳"],["cherry blossom","🌸"],["seedling","🌱"],["fish","🐟"],["bird","🐦"],["cat","🐱"],["dog","🐶"],["hand","✋"],["eye","👁️"],["brain","🧠"],["moneybag","💰"],["gift","🎁"],["trophy","🏆"],["triangular flag on post","🚩"],["microphone","🎤"],["musical note","🎵"],["headphones","🎧"],["video game","🎮"],["computer","💻"],["iphone","📱"],["signal strength","📶"],["satellite antenna","📡"],["compass","🧭"],["world map","🗺️"],["round pushpin","📍"],["mountain","⛰️"],["national park","🏞️"],["wavy dash","〰️"],["droplet","💧"],["copyright","©️"],["registered","®️"],["mahjong","🀄"],["black joker","🃏"],["a","🅰️"],["b","🅱️"],["o2","🅾️"],["parking","🅿️"],["ab","🆎"],["cl","🆑"],["cool","🆒"],["free","🆓"],["id","🆔"],["new","🆕"],["ng","🆖"],["ok","🆗"],["sos","🆘"],["up","🆙"],["vs","🆚"],["koko","🈁"],["sa","🈂️"],["u7121","🈚"],["u6307","🈯"],["u7981","🈲"],["u7a7a","🈳"],["u5408","🈴"],["u6e80","🈵"],["u6709","🈶"],["u6708","🈷️"],["u7533","🈸"],["u5272","🈹"],["u55b6","🈺"],["ideograph advantage","🉐"],["accept","🉑"],["cyclone","🌀"],["foggy","🌁"],["closed umbrella","🌂"],["night with stars","🌃"],["sunrise over mountains","🌄"],["sunrise","🌅"],["city sunset","🌆"],["city sunrise","🌇"],["rainbow","🌈"],["bridge at night","🌉"],["volcano","🌋"],["milky way","🌌"],["earth americas","🌎"],["earth asia","🌏"],["globe with meridians","🌐"],["new moon","🌑"],["waxing crescent moon","🌒"],["first quarter moon","🌓"],["moon","🌔"],["full moon","🌕"],["waning gibbous moon","🌖"],["last quarter moon","🌗"],["waning crescent moon","🌘"],["new moon with face","🌚"],["first quarter moon with face","🌛"],["last quarter moon with face","🌜"],["full moon with face","🌝"],["sun with face","🌞"],["star2","🌟"],["stars","🌠"],["thermometer","🌡️"],["mostly sunny","🌤️"],["barely sunny","🌥️"],["partly sunny rain","🌦️"],["snow cloud","🌨️"],["lightning","🌩️"],["tornado","🌪️"],["fog","🌫️"],["wind blowing face","🌬️"],["hotdog","🌭"],["taco","🌮"],["burrito","🌯"],["chestnut","🌰"],["evergreen tree","🌲"],["palm tree","🌴"],["cactus","🌵"],["hot pepper","🌶️"],["tulip","🌷"],["rose","🌹"],["hibiscus","🌺"],["sunflower","🌻"],["blossom","🌼"],["corn","🌽"],["ear of rice","🌾"],["herb","🌿"],["four leaf clover","🍀"],["maple leaf","🍁"],["fallen leaf","🍂"],["leaves","🍃"],["brown mushroom","🍄‍🟫"],["mushroom","🍄"],["tomato","🍅"],["eggplant","🍆"],["grapes","🍇"],["melon","🍈"],["watermelon","🍉"],["tangerine","🍊"],["lime","🍋‍🟩"],["lemon","🍋"],["banana","🍌"],["pineapple","🍍"],["apple","🍎"],["green apple","🍏"],["pear","🍐"],["peach","🍑"],["cherries","🍒"],["strawberry","🍓"],["hamburger","🍔"],["pizza","🍕"],["meat on bone","🍖"],["poultry leg","🍗"],["rice cracker","🍘"],["rice ball","🍙"],["rice","🍚"],["curry","🍛"],["ramen","🍜"],["spaghetti","🍝"],["bread","🍞"],["fries","🍟"],["sweet potato","🍠"],["dango","🍡"],["oden","🍢"],["sushi","🍣"],["fried shrimp","🍤"],["fish cake","🍥"],["icecream","🍦"],["shaved ice","🍧"],["ice cream","🍨"],["doughnut","🍩"],["cookie","🍪"],["chocolate bar","🍫"],["candy","🍬"],["lollipop","🍭"],["custard","🍮"],["honey pot","🍯"],["cake","🍰"],["bento","🍱"],["stew","🍲"],["fried egg","🍳"],["fork and knife","🍴"],["tea","🍵"],["sake","🍶"],["wine glass","🍷"],["cocktail","🍸"],["tropical drink","🍹"],["beer","🍺"],["beers","🍻"],["baby bottle","🍼"],["knife fork plate","🍽️"],["champagne","🍾"],["popcorn","🍿"],["ribbon","🎀"],["birthday","🎂"],["jack o lantern","🎃"],["christmas tree","🎄"],["santa","🎅"],["fireworks","🎆"],["sparkler","🎇"],["balloon","🎈"],["tada","🎉"],["confetti ball","🎊"],["tanabata tree","🎋"],["crossed flags","🎌"],["bamboo","🎍"],["dolls","🎎"],["flags","🎏"],["wind chime","🎐"],["rice scene","🎑"],["school satchel","🎒"],["mortar board","🎓"],["medal","🎖️"],["reminder ribbon","🎗️"],["studio microphone","🎙️"],["level slider","🎚️"],["control knobs","🎛️"],["film frames","🎞️"],["admission tickets","🎟️"],["carousel horse","🎠"],["ferris wheel","🎡"],["roller coaster","🎢"],["fishing pole and fish","🎣"],["movie camera","🎥"],["cinema","🎦"],["art","🎨"],["tophat","🎩"],["circus tent","🎪"],["ticket","🎫"],["clapper","🎬"],["performing arts","🎭"],["slot machine","🎰"],["8ball","🎱"],["game die","🎲"],["bowling","🎳"],["flower playing cards","🎴"],["notes","🎶"],["saxophone","🎷"],["guitar","🎸"],["musical keyboard","🎹"],["trumpet","🎺"],["violin","🎻"],["musical score","🎼"],["running shirt with sash","🎽"],["tennis","🎾"],["ski","🎿"],["basketball","🏀"],["checkered flag","🏁"],["snowboarder","🏂"],["woman-running","🏃‍♀️"],["woman running facing right","🏃‍♀️‍➡️"],["man-running","🏃‍♂️"],["man running facing right","🏃‍♂️‍➡️"],["person running facing right","🏃‍➡️"],["runner","🏃"],["woman-surfing","🏄‍♀️"],["man-surfing","🏄‍♂️"],["surfer","🏄"],["sports medal","🏅"],["horse racing","🏇"],["football","🏈"],["rugby football","🏉"],["woman-swimming","🏊‍♀️"],["man-swimming","🏊‍♂️"],["swimmer","🏊"],["woman-lifting-weights","🏋️‍♀️"],["man-lifting-weights","🏋️‍♂️"],["weight lifter","🏋️"],["woman-golfing","🏌️‍♀️"],["man-golfing","🏌️‍♂️"],["golfer","🏌️"],["racing motorcycle","🏍️"],["racing car","🏎️"],["cricket bat and ball","🏏"],["volleyball","🏐"],["field hockey stick and ball","🏑"],["ice hockey stick and puck","🏒"],["table tennis paddle and ball","🏓"],["snow capped mountain","🏔️"],["camping","🏕️"],["beach with umbrella","🏖️"],["building construction","🏗️"],["house buildings","🏘️"],["cityscape","🏙️"],["derelict house building","🏚️"],["classical building","🏛️"],["desert","🏜️"],["desert island","🏝️"],["stadium","🏟️"],["house with garden","🏡"],["office","🏢"],["post office","🏣"],["european post office","🏤"],["hospital","🏥"],["bank","🏦"],["atm","🏧"],["hotel","🏨"],["love hotel","🏩"],["convenience store","🏪"],["school","🏫"],["department store","🏬"],["factory","🏭"],["izakaya lantern","🏮"],["japanese castle","🏯"],["european castle","🏰"],["rainbow-flag","🏳️‍🌈"],["transgender flag","🏳️‍⚧️"],["waving white flag","🏳️"],["pirate flag","🏴‍☠️"],["flag-england","🏴󠁧󠁢󠁥󠁮󠁧󠁿"],["flag-scotland","🏴󠁧󠁢󠁳󠁣󠁴󠁿"],["flag-wales","🏴󠁧󠁢󠁷󠁬󠁳󠁿"],["waving black flag","🏴"],["rosette","🏵️"],["label","🏷️"],["badminton racquet and shuttlecock","🏸"],["bow and arrow","🏹"],["amphora","🏺"],["skin-tone-2","🏻"],["skin-tone-3","🏼"],["skin-tone-4","🏽"],["skin-tone-5","🏾"],["skin-tone-6","🏿"],["rat","🐀"],["mouse2","🐁"],["ox","🐂"],["water buffalo","🐃"],["cow2","🐄"],["tiger2","🐅"],["leopard","🐆"],["rabbit2","🐇"],["black cat","🐈‍⬛"],["cat2","🐈"],["dragon","🐉"],["crocodile","🐊"],["whale2","🐋"],["snail","🐌"],["snake","🐍"],["racehorse","🐎"],["ram","🐏"],["goat","🐐"],["sheep","🐑"],["monkey","🐒"],["rooster","🐓"],["chicken","🐔"],["service dog","🐕‍🦺"],["dog2","🐕"],["pig2","🐖"],["boar","🐗"],["elephant","🐘"],["octopus","🐙"],["shell","🐚"],["bug","🐛"],["ant","🐜"],["bee","🐝"],["ladybug","🐞"],["tropical fish","🐠"],["blowfish","🐡"],["turtle","🐢"],["hatching chick","🐣"],["baby chick","🐤"],["hatched chick","🐥"],["phoenix","🐦‍🔥"],["black bird","🐦‍⬛"],["penguin","🐧"],["koala","🐨"],["poodle","🐩"],["dromedary camel","🐪"],["camel","🐫"],["dolphin","🐬"],["mouse","🐭"],["cow","🐮"],["tiger","🐯"],["rabbit","🐰"],["dragon face","🐲"],["whale","🐳"],["horse","🐴"],["monkey face","🐵"],["pig","🐷"],["frog","🐸"],["hamster","🐹"],["wolf","🐺"],["polar bear","🐻‍❄️"],["bear","🐻"],["panda face","🐼"],["pig nose","🐽"],["feet","🐾"],["chipmunk","🐿️"],["eyes","👀"],["eye-in-speech-bubble","👁️‍🗨️"],["ear","👂"],["nose","👃"],["lips","👄"],["tongue","👅"],["point up 2","👆"],["point down","👇"],["point left","👈"],["point right","👉"],["facepunch","👊"],["wave","👋"],["ok hand","👌"],["-1","👎"],["clap","👏"],["open hands","👐"],["crown","👑"],["womans hat","👒"],["eyeglasses","👓"],["necktie","👔"],["shirt","👕"],["jeans","👖"],["dress","👗"],["kimono","👘"],["bikini","👙"],["womans clothes","👚"],["purse","👛"],["handbag","👜"],["pouch","👝"],["mans shoe","👞"],["athletic shoe","👟"],["high heel","👠"],["sandal","👡"],["boot","👢"],["footprints","👣"],["bust in silhouette","👤"],["busts in silhouette","👥"],["boy","👦"],["girl","👧"],["male-farmer","👨‍🌾"],["male-cook","👨‍🍳"],["man feeding baby","👨‍🍼"],["male-student","👨‍🎓"],["male-singer","👨‍🎤"],["male-artist","👨‍🎨"],["male-teacher","👨‍🏫"],["male-factory-worker","👨‍🏭"],["man-boy-boy","👨‍👦‍👦"],["man-boy","👨‍👦"],["man-girl-boy","👨‍👧‍👦"],["man-girl-girl","👨‍👧‍👧"],["man-girl","👨‍👧"],["man-man-boy","👨‍👨‍👦"],["man-man-boy-boy","👨‍👨‍👦‍👦"],["man-man-girl","👨‍👨‍👧"],["man-man-girl-boy","👨‍👨‍👧‍👦"],["man-man-girl-girl","👨‍👨‍👧‍👧"],["man-woman-boy","👨‍👩‍👦"],["man-woman-boy-boy","👨‍👩‍👦‍👦"],["man-woman-girl","👨‍👩‍👧"],["man-woman-girl-boy","👨‍👩‍👧‍👦"],["man-woman-girl-girl","👨‍👩‍👧‍👧"],["male-technologist","👨‍💻"],["male-office-worker","👨‍💼"],["male-mechanic","👨‍🔧"],["male-scientist","👨‍🔬"],["male-astronaut","👨‍🚀"],["male-firefighter","👨‍🚒"],["man with white cane facing right","👨‍🦯‍➡️"],["man with probing cane","👨‍🦯"],["red haired man","👨‍🦰"],["curly haired man","👨‍🦱"],["bald man","👨‍🦲"],["white haired man","👨‍🦳"],["man in motorized wheelchair facing right","👨‍🦼‍➡️"],["man in motorized wheelchair","👨‍🦼"],["man in manual wheelchair facing right","👨‍🦽‍➡️"],["man in manual wheelchair","👨‍🦽"],["male-doctor","👨‍⚕️"],["male-judge","👨‍⚖️"],["male-pilot","👨‍✈️"],["man-heart-man","👨‍❤️‍👨"],["man-kiss-man","👨‍❤️‍💋‍👨"],["man","👨"],["female-farmer","👩‍🌾"],["female-cook","👩‍🍳"],["woman feeding baby","👩‍🍼"],["female-student","👩‍🎓"],["female-singer","👩‍🎤"],["female-artist","👩‍🎨"],["female-teacher","👩‍🏫"],["female-factory-worker","👩‍🏭"],["woman-boy-boy","👩‍👦‍👦"],["woman-boy","👩‍👦"],["woman-girl-boy","👩‍👧‍👦"],["woman-girl-girl","👩‍👧‍👧"],["woman-girl","👩‍👧"],["woman-woman-boy","👩‍👩‍👦"],["woman-woman-boy-boy","👩‍👩‍👦‍👦"],["woman-woman-girl","👩‍👩‍👧"],["woman-woman-girl-boy","👩‍👩‍👧‍👦"],["woman-woman-girl-girl","👩‍👩‍👧‍👧"],["female-technologist","👩‍💻"],["female-office-worker","👩‍💼"],["female-mechanic","👩‍🔧"],["female-scientist","👩‍🔬"],["female-astronaut","👩‍🚀"],["female-firefighter","👩‍🚒"],["woman with white cane facing right","👩‍🦯‍➡️"],["woman with probing cane","👩‍🦯"],["red haired woman","👩‍🦰"],["curly haired woman","👩‍🦱"],["bald woman","👩‍🦲"],["white haired woman","👩‍🦳"],["woman in motorized wheelchair facing right","👩‍🦼‍➡️"],["woman in motorized wheelchair","👩‍🦼"],["woman in manual wheelchair facing right","👩‍🦽‍➡️"],["woman in manual wheelchair","👩‍🦽"],["female-doctor","👩‍⚕️"],["female-judge","👩‍⚖️"],["female-pilot","👩‍✈️"],["woman-heart-man","👩‍❤️‍👨"],["woman-heart-woman","👩‍❤️‍👩"],["woman-kiss-man","👩‍❤️‍💋‍👨"],["woman-kiss-woman","👩‍❤️‍💋‍👩"],["woman","👩"],["family","👪"],["man and woman holding hands","👫"],["two men holding hands","👬"],["two women holding hands","👭"],["female-police-officer","👮‍♀️"],["male-police-officer","👮‍♂️"],["cop","👮"],["women-with-bunny-ears-partying","👯‍♀️"],["men-with-bunny-ears-partying","👯‍♂️"],["dancers","👯"],["woman with veil","👰‍♀️"],["man with veil","👰‍♂️"],["bride with veil","👰"],["blond-haired-woman","👱‍♀️"],["blond-haired-man","👱‍♂️"],["person with blond hair","👱"],["man with gua pi mao","👲"],["woman-wearing-turban","👳‍♀️"],["man-wearing-turban","👳‍♂️"],["man with turban","👳"],["older man","👴"],["older woman","👵"],["baby","👶"],["female-construction-worker","👷‍♀️"],["male-construction-worker","👷‍♂️"],["construction worker","👷"],["princess","👸"],["japanese ogre","👹"],["japanese goblin","👺"],["ghost","👻"],["angel","👼"],["alien","👽"],["space invader","👾"],["imp","👿"],["skull","💀"],["woman-tipping-hand","💁‍♀️"],["man-tipping-hand","💁‍♂️"],["information desk person","💁"],["female-guard","💂‍♀️"],["male-guard","💂‍♂️"],["guardsman","💂"],["dancer","💃"],["lipstick","💄"],["nail care","💅"],["woman-getting-massage","💆‍♀️"],["man-getting-massage","💆‍♂️"],["massage","💆"],["woman-getting-haircut","💇‍♀️"],["man-getting-haircut","💇‍♂️"],["haircut","💇"],["barber","💈"],["syringe","💉"],["pill","💊"],["kiss","💋"],["love letter","💌"],["ring","💍"],["gem","💎"],["couplekiss","💏"],["bouquet","💐"],["couple with heart","💑"],["wedding","💒"],["heartbeat","💓"],["broken heart","💔"],["two hearts","💕"],["sparkling heart","💖"],["heartpulse","💗"],["cupid","💘"],["blue heart","💙"],["green heart","💚"],["yellow heart","💛"],["purple heart","💜"],["gift heart","💝"],["revolving hearts","💞"],["heart decoration","💟"],["diamond shape with a dot inside","💠"],["anger","💢"],["bomb","💣"],["zzz","💤"],["boom","💥"],["sweat drops","💦"],["dash","💨"],["hankey","💩"],["muscle","💪"],["dizzy","💫"],["speech balloon","💬"],["thought balloon","💭"],["white flower","💮"],["100","💯"],["currency exchange","💱"],["heavy dollar sign","💲"],["credit card","💳"],["yen","💴"],["dollar","💵"],["euro","💶"],["pound","💷"],["money with wings","💸"],["chart","💹"],["seat","💺"],["briefcase","💼"],["minidisc","💽"],["cd","💿"],["dvd","📀"],["file folder","📁"],["page with curl","📃"],["calendar","📆"],["card index","📇"],["chart with upwards trend","📈"],["chart with downwards trend","📉"],["paperclip","📎"],["straight ruler","📏"],["triangular ruler","📐"],["bookmark tabs","📑"],["ledger","📒"],["notebook","📓"],["notebook with decorative cover","📔"],["green book","📗"],["blue book","📘"],["orange book","📙"],["books","📚"],["name badge","📛"],["scroll","📜"],["pager","📟"],["fax","📠"],["loudspeaker","📢"],["mega","📣"],["outbox tray","📤"],["inbox tray","📥"],["package","📦"],["incoming envelope","📨"],["envelope with arrow","📩"],["mailbox closed","📪"],["mailbox","📫"],["mailbox with mail","📬"],["mailbox with no mail","📭"],["postbox","📮"],["postal horn","📯"],["newspaper","📰"],["calling","📲"],["vibration mode","📳"],["mobile phone off","📴"],["no mobile phones","📵"],["camera with flash","📸"],["video camera","📹"],["tv","📺"],["radio","📻"],["vhs","📼"],["film projector","📽️"],["prayer beads","📿"],["twisted rightwards arrows","🔀"],["repeat","🔁"],["repeat one","🔂"],["arrows clockwise","🔃"],["arrows counterclockwise","🔄"],["low brightness","🔅"],["high brightness","🔆"],["mute","🔇"],["speaker","🔈"],["sound","🔉"],["loud sound","🔊"],["mag right","🔎"],["lock with ink pen","🔏"],["closed lock with key","🔐"],["no bell","🔕"],["bookmark","🔖"],["link","🔗"],["radio button","🔘"],["back","🔙"],["end","🔚"],["on","🔛"],["soon","🔜"],["top","🔝"],["underage","🔞"],["keycap ten","🔟"],["capital abcd","🔠"],["abcd","🔡"],["1234","🔢"],["symbols","🔣"],["abc","🔤"],["flashlight","🔦"],["nut and bolt","🔩"],["hocho","🔪"],["gun","🔫"],["microscope","🔬"],["telescope","🔭"],["crystal ball","🔮"],["six pointed star","🔯"],["beginner","🔰"],["trident","🔱"],["black square button","🔲"],["white square button","🔳"],["red circle","🔴"],["large blue circle","🔵"],["large orange diamond","🔶"],["large blue diamond","🔷"],["small orange diamond","🔸"],["small blue diamond","🔹"],["small red triangle","🔺"],["small red triangle down","🔻"],["arrow up small","🔼"],["arrow down small","🔽"],["om symbol","🕉️"],["dove of peace","🕊️"],["kaaba","🕋"],["mosque","🕌"],["synagogue","🕍"],["menorah with nine branches","🕎"],["clock1","🕐"],["clock2","🕑"],["clock3","🕒"],["clock4","🕓"],["clock5","🕔"],["clock6","🕕"],["clock7","🕖"],["clock8","🕗"],["clock9","🕘"],["clock10","🕙"],["clock11","🕚"],["clock12","🕛"],["clock130","🕜"],["clock230","🕝"],["clock330","🕞"],["clock430","🕟"],["clock530","🕠"],["clock630","🕡"],["clock730","🕢"],["clock830","🕣"],["clock930","🕤"],["clock1030","🕥"],["clock1130","🕦"],["clock1230","🕧"],["candle","🕯️"],["mantelpiece clock","🕰️"],["hole","🕳️"],["man in business suit levitating","🕴️"],["female-detective","🕵️‍♀️"],["male-detective","🕵️‍♂️"],["sleuth or spy","🕵️"],["dark sunglasses","🕶️"],["spider","🕷️"],["spider web","🕸️"],["joystick","🕹️"],["man dancing","🕺"],["linked paperclips","🖇️"],["lower left ballpoint pen","🖊️"],["lower left fountain pen","🖋️"],["lower left paintbrush","🖌️"],["lower left crayon","🖍️"],["raised hand with fingers splayed","🖐️"],["middle finger","🖕"],["spock-hand","🖖"],["black heart","🖤"],["desktop computer","🖥️"],["three button mouse","🖱️"],["trackball","🖲️"],["card file box","🗃️"],["file cabinet","🗄️"],["wastebasket","🗑️"],["spiral note pad","🗒️"],["spiral calendar pad","🗓️"],["compression","🗜️"],["old key","🗝️"],["rolled up newspaper","🗞️"],["dagger knife","🗡️"],["speaking head in silhouette","🗣️"],["left speech bubble","🗨️"],["right anger bubble","🗯️"],["ballot box with ballot","🗳️"],["mount fuji","🗻"],["tokyo tower","🗼"],["statue of liberty","🗽"],["japan","🗾"],["moyai","🗿"],["grin","😁"],["joy","😂"],["smiley","😃"],["smile","😄"],["sweat smile","😅"],["laughing","😆"],["innocent","😇"],["smiling imp","😈"],["wink","😉"],["blush","😊"],["yum","😋"],["relieved","😌"],["heart eyes","😍"],["sunglasses","😎"],["smirk","😏"],["neutral face","😐"],["expressionless","😑"],["unamused","😒"],["sweat","😓"],["pensive","😔"],["confused","😕"],["confounded","😖"],["kissing","😗"],["kissing heart","😘"],["kissing smiling eyes","😙"],["kissing closed eyes","😚"],["stuck out tongue","😛"],["stuck out tongue winking eye","😜"],["stuck out tongue closed eyes","😝"],["disappointed","😞"],["worried","😟"],["angry","😠"],["rage","😡"],["cry","😢"],["persevere","😣"],["triumph","😤"],["disappointed relieved","😥"],["frowning","😦"],["anguished","😧"],["fearful","😨"],["weary","😩"],["sleepy","😪"],["tired face","😫"],["grimacing","😬"],["sob","😭"],["face exhaling","😮‍💨"],["open mouth","😮"],["hushed","😯"],["cold sweat","😰"],["scream","😱"],["astonished","😲"],["flushed","😳"],["sleeping","😴"],["face with spiral eyes","😵‍💫"],["dizzy face","😵"],["face in clouds","😶‍🌫️"],["no mouth","😶"],["mask","😷"],["smile cat","😸"],["joy cat","😹"],["smiley cat","😺"],["heart eyes cat","😻"],["smirk cat","😼"],["kissing cat","😽"],["pouting cat","😾"],["crying cat face","😿"],["scream cat","🙀"],["slightly frowning face","🙁"],["head shaking horizontally","🙂‍↔️"],["head shaking vertically","🙂‍↕️"],["slightly smiling face","🙂"],["upside down face","🙃"],["face with rolling eyes","🙄"],["woman-gesturing-no","🙅‍♀️"],["man-gesturing-no","🙅‍♂️"],["no good","🙅"],["woman-gesturing-ok","🙆‍♀️"],["man-gesturing-ok","🙆‍♂️"],["ok woman","🙆"],["woman-bowing","🙇‍♀️"],["man-bowing","🙇‍♂️"],["bow","🙇"],["see no evil","🙈"],["hear no evil","🙉"],["speak no evil","🙊"],["woman-raising-hand","🙋‍♀️"],["man-raising-hand","🙋‍♂️"],["raising hand","🙋"],["raised hands","🙌"],["woman-frowning","🙍‍♀️"],["man-frowning","🙍‍♂️"],["person frowning","🙍"],["woman-pouting","🙎‍♀️"],["man-pouting","🙎‍♂️"],["person with pouting face","🙎"],["pray","🙏"],["helicopter","🚁"],["steam locomotive","🚂"],["railway car","🚃"],["bullettrain side","🚄"],["bullettrain front","🚅"],["metro","🚇"],["light rail","🚈"],["station","🚉"],["tram","🚊"],["train","🚋"],["bus","🚌"],["oncoming bus","🚍"],["trolleybus","🚎"],["busstop","🚏"],["minibus","🚐"],["ambulance","🚑"],["fire engine","🚒"],["police car","🚓"],["oncoming police car","🚔"],["taxi","🚕"],["oncoming taxi","🚖"],["oncoming automobile","🚘"],["blue car","🚙"],["truck","🚚"],["articulated lorry","🚛"],["tractor","🚜"],["monorail","🚝"],["mountain railway","🚞"],["suspension railway","🚟"],["mountain cableway","🚠"],["aerial tramway","🚡"],["woman-rowing-boat","🚣‍♀️"],["man-rowing-boat","🚣‍♂️"],["rowboat","🚣"],["speedboat","🚤"],["traffic light","🚥"],["vertical traffic light","🚦"],["construction","🚧"],["rotating light","🚨"],["door","🚪"],["no entry sign","🚫"],["smoking","🚬"],["no smoking","🚭"],["put litter in its place","🚮"],["do not litter","🚯"],["potable water","🚰"],["non-potable water","🚱"],["no bicycles","🚳"],["woman-biking","🚴‍♀️"],["man-biking","🚴‍♂️"],["bicyclist","🚴"],["woman-mountain-biking","🚵‍♀️"],["man-mountain-biking","🚵‍♂️"],["mountain bicyclist","🚵"],["woman-walking","🚶‍♀️"],["woman walking facing right","🚶‍♀️‍➡️"],["man-walking","🚶‍♂️"],["man walking facing right","🚶‍♂️‍➡️"],["person walking facing right","🚶‍➡️"],["walking","🚶"],["no pedestrians","🚷"],["children crossing","🚸"],["mens","🚹"],["womens","🚺"],["restroom","🚻"],["baby symbol","🚼"],["toilet","🚽"],["wc","🚾"],["shower","🚿"],["bath","🛀"],["bathtub","🛁"],["passport control","🛂"],["customs","🛃"],["baggage claim","🛄"],["left luggage","🛅"],["couch and lamp","🛋️"],["sleeping accommodation","🛌"],["shopping bags","🛍️"],["bellhop bell","🛎️"],["bed","🛏️"],["place of worship","🛐"],["octagonal sign","🛑"],["shopping trolley","🛒"],["hindu temple","🛕"],["hut","🛖"],["elevator","🛗"],["wireless","🛜"],["playground slide","🛝"],["wheel","🛞"],["ring buoy","🛟"],["oil drum","🛢️"],["motorway","🛣️"],["railway track","🛤️"],["motor boat","🛥️"],["small airplane","🛩️"],["airplane departure","🛫"],["airplane arriving","🛬"],["satellite","🛰️"],["passenger ship","🛳️"],["scooter","🛴"],["motor scooter","🛵"],["canoe","🛶"],["sled","🛷"],["flying saucer","🛸"],["skateboard","🛹"],["auto rickshaw","🛺"],["pickup truck","🛻"],["roller skate","🛼"],["large orange circle","🟠"],["large yellow circle","🟡"],["large green circle","🟢"],["large purple circle","🟣"],["large brown circle","🟤"],["large red square","🟥"],["large blue square","🟦"],["large orange square","🟧"],["large yellow square","🟨"],["large green square","🟩"],["large purple square","🟪"],["large brown square","🟫"],["heavy equals sign","🟰"],["pinched fingers","🤌"],["white heart","🤍"],["brown heart","🤎"],["pinching hand","🤏"],["zipper mouth face","🤐"],["money mouth face","🤑"],["face with thermometer","🤒"],["nerd face","🤓"],["thinking face","🤔"],["face with head bandage","🤕"],["robot face","🤖"],["hugging face","🤗"],["the horns","🤘"],["call me hand","🤙"],["raised back of hand","🤚"],["left-facing fist","🤛"],["right-facing fist","🤜"],["handshake","🤝"],["crossed fingers","🤞"],["i love you hand sign","🤟"],["face with cowboy hat","🤠"],["clown face","🤡"],["nauseated face","🤢"],["rolling on the floor laughing","🤣"],["drooling face","🤤"],["lying face","🤥"],["woman-facepalming","🤦‍♀️"],["man-facepalming","🤦‍♂️"],["face palm","🤦"],["sneezing face","🤧"],["face with raised eyebrow","🤨"],["star-struck","🤩"],["zany face","🤪"],["shushing face","🤫"],["face with symbols on mouth","🤬"],["face with hand over mouth","🤭"],["face vomiting","🤮"],["exploding head","🤯"],["pregnant woman","🤰"],["breast-feeding","🤱"],["palms up together","🤲"],["selfie","🤳"],["prince","🤴"],["woman in tuxedo","🤵‍♀️"],["man in tuxedo","🤵‍♂️"],["person in tuxedo","🤵"],["mrs claus","🤶"],["woman-shrugging","🤷‍♀️"],["man-shrugging","🤷‍♂️"],["shrug","🤷"],["woman-cartwheeling","🤸‍♀️"],["man-cartwheeling","🤸‍♂️"],["person doing cartwheel","🤸"],["woman-juggling","🤹‍♀️"],["man-juggling","🤹‍♂️"],["juggling","🤹"],["fencer","🤺"],["woman-wrestling","🤼‍♀️"],["man-wrestling","🤼‍♂️"],["wrestlers","🤼"],["woman-playing-water-polo","🤽‍♀️"],["man-playing-water-polo","🤽‍♂️"],["water polo","🤽"],["woman-playing-handball","🤾‍♀️"],["man-playing-handball","🤾‍♂️"],["handball","🤾"],["diving mask","🤿"],["wilted flower","🥀"],["drum with drumsticks","🥁"],["clinking glasses","🥂"],["tumbler glass","🥃"],["spoon","🥄"],["goal net","🥅"],["first place medal","🥇"],["second place medal","🥈"],["third place medal","🥉"],["boxing glove","🥊"],["martial arts uniform","🥋"],["curling stone","🥌"],["lacrosse","🥍"],["softball","🥎"],["flying disc","🥏"],["croissant","🥐"],["avocado","🥑"],["cucumber","🥒"],["bacon","🥓"],["potato","🥔"],["carrot","🥕"],["baguette bread","🥖"],["green salad","🥗"],["shallow pan of food","🥘"],["stuffed flatbread","🥙"],["egg","🥚"],["glass of milk","🥛"],["peanuts","🥜"],["kiwifruit","🥝"],["pancakes","🥞"],["dumpling","🥟"],["fortune cookie","🥠"],["takeout box","🥡"],["chopsticks","🥢"],["bowl with spoon","🥣"],["cup with straw","🥤"],["coconut","🥥"],["broccoli","🥦"],["pie","🥧"],["pretzel","🥨"],["cut of meat","🥩"],["sandwich","🥪"],["canned food","🥫"],["leafy green","🥬"],["mango","🥭"],["moon cake","🥮"],["bagel","🥯"],["smiling face with 3 hearts","🥰"],["yawning face","🥱"],["smiling face with tear","🥲"],["partying face","🥳"],["woozy face","🥴"],["hot face","🥵"],["cold face","🥶"],["ninja","🥷"],["disguised face","🥸"],["face holding back tears","🥹"],["pleading face","🥺"],["sari","🥻"],["lab coat","🥼"],["goggles","🥽"],["hiking boot","🥾"],["womans flat shoe","🥿"],["crab","🦀"],["lion face","🦁"],["scorpion","🦂"],["turkey","🦃"],["unicorn face","🦄"],["eagle","🦅"],["duck","🦆"],["bat","🦇"],["shark","🦈"],["owl","🦉"],["fox face","🦊"],["butterfly","🦋"],["deer","🦌"],["gorilla","🦍"],["lizard","🦎"],["rhinoceros","🦏"],["shrimp","🦐"],["squid","🦑"],["giraffe face","🦒"],["zebra face","🦓"],["hedgehog","🦔"],["sauropod","🦕"],["t-rex","🦖"],["cricket","🦗"],["kangaroo","🦘"],["llama","🦙"],["peacock","🦚"],["hippopotamus","🦛"],["parrot","🦜"],["raccoon","🦝"],["lobster","🦞"],["mosquito","🦟"],["microbe","🦠"],["badger","🦡"],["swan","🦢"],["mammoth","🦣"],["dodo","🦤"],["sloth","🦥"],["otter","🦦"],["orangutan","🦧"],["skunk","🦨"],["flamingo","🦩"],["oyster","🦪"],["beaver","🦫"],["bison","🦬"],["seal","🦭"],["guide dog","🦮"],["probing cane","🦯"],["bone","🦴"],["leg","🦵"],["foot","🦶"],["tooth","🦷"],["female superhero","🦸‍♀️"],["male superhero","🦸‍♂️"],["superhero","🦸"],["female supervillain","🦹‍♀️"],["male supervillain","🦹‍♂️"],["supervillain","🦹"],["safety vest","🦺"],["ear with hearing aid","🦻"],["motorized wheelchair","🦼"],["manual wheelchair","🦽"],["mechanical arm","🦾"],["mechanical leg","🦿"],["cheese wedge","🧀"],["cupcake","🧁"],["salt","🧂"],["beverage box","🧃"],["garlic","🧄"],["onion","🧅"],["falafel","🧆"],["waffle","🧇"],["butter","🧈"],["mate drink","🧉"],["ice cube","🧊"],["bubble tea","🧋"],["troll","🧌"],["woman standing","🧍‍♀️"],["man standing","🧍‍♂️"],["standing person","🧍"],["woman kneeling","🧎‍♀️"],["woman kneeling facing right","🧎‍♀️‍➡️"],["man kneeling","🧎‍♂️"],["man kneeling facing right","🧎‍♂️‍➡️"],["person kneeling facing right","🧎‍➡️"],["kneeling person","🧎"],["deaf woman","🧏‍♀️"],["deaf man","🧏‍♂️"],["deaf person","🧏"],["face with monocle","🧐"],["farmer","🧑‍🌾"],["cook","🧑‍🍳"],["person feeding baby","🧑‍🍼"],["mx claus","🧑‍🎄"],["student","🧑‍🎓"],["singer","🧑‍🎤"],["artist","🧑‍🎨"],["teacher","🧑‍🏫"],["factory worker","🧑‍🏭"],["technologist","🧑‍💻"],["office worker","🧑‍💼"],["mechanic","🧑‍🔧"],["scientist","🧑‍🔬"],["astronaut","🧑‍🚀"],["firefighter","🧑‍🚒"],["people holding hands","🧑‍🤝‍🧑"],["person with white cane facing right","🧑‍🦯‍➡️"],["person with probing cane","🧑‍🦯"],["red haired person","🧑‍🦰"],["curly haired person","🧑‍🦱"],["bald person","🧑‍🦲"],["white haired person","🧑‍🦳"],["person in motorized wheelchair facing right","🧑‍🦼‍➡️"],["person in motorized wheelchair","🧑‍🦼"],["person in manual wheelchair facing right","🧑‍🦽‍➡️"],["person in manual wheelchair","🧑‍🦽"],["family adult adult child","🧑‍🧑‍🧒"],["family adult adult child child","🧑‍🧑‍🧒‍🧒"],["family adult child child","🧑‍🧒‍🧒"],["family adult child","🧑‍🧒"],["health worker","🧑‍⚕️"],["judge","🧑‍⚖️"],["pilot","🧑‍✈️"],["adult","🧑"],["child","🧒"],["older adult","🧓"],["woman with beard","🧔‍♀️"],["man with beard","🧔‍♂️"],["bearded person","🧔"],["person with headscarf","🧕"],["woman in steamy room","🧖‍♀️"],["man in steamy room","🧖‍♂️"],["person in steamy room","🧖"],["woman climbing","🧗‍♀️"],["man climbing","🧗‍♂️"],["person climbing","🧗"],["woman in lotus position","🧘‍♀️"],["man in lotus position","🧘‍♂️"],["person in lotus position","🧘"],["female mage","🧙‍♀️"],["male mage","🧙‍♂️"],["mage","🧙"],["female fairy","🧚‍♀️"],["male fairy","🧚‍♂️"],["fairy","🧚"],["female vampire","🧛‍♀️"],["male vampire","🧛‍♂️"],["vampire","🧛"],["mermaid","🧜‍♀️"],["merman","🧜‍♂️"],["merperson","🧜"],["female elf","🧝‍♀️"],["male elf","🧝‍♂️"],["elf","🧝"],["female genie","🧞‍♀️"],["male genie","🧞‍♂️"],["genie","🧞"],["female zombie","🧟‍♀️"],["male zombie","🧟‍♂️"],["zombie","🧟"],["orange heart","🧡"],["billed cap","🧢"],["scarf","🧣"],["gloves","🧤"],["coat","🧥"],["socks","🧦"],["red envelope","🧧"],["firecracker","🧨"],["jigsaw","🧩"],["test tube","🧪"],["petri dish","🧫"],["dna","🧬"],["fire extinguisher","🧯"],["toolbox","🧰"],["bricks","🧱"],["magnet","🧲"],["luggage","🧳"],["lotion bottle","🧴"],["thread","🧵"],["yarn","🧶"],["safety pin","🧷"],["teddy bear","🧸"],["broom","🧹"],["basket","🧺"],["roll of paper","🧻"],["soap","🧼"],["receipt","🧾"],["nazar amulet","🧿"],["ballet shoes","🩰"],["one-piece swimsuit","🩱"],["briefs","🩲"],["shorts","🩳"],["thong sandal","🩴"],["light blue heart","🩵"],["grey heart","🩶"],["pink heart","🩷"],["drop of blood","🩸"],["adhesive bandage","🩹"],["stethoscope","🩺"],["x-ray","🩻"],["crutch","🩼"],["yo-yo","🪀"],["kite","🪁"],["parachute","🪂"],["boomerang","🪃"],["magic wand","🪄"],["pinata","🪅"],["nesting dolls","🪆"],["maracas","🪇"],["flute","🪈"],["harp","🪉"],["shovel","🪏"],["ringed planet","🪐"],["chair","🪑"],["razor","🪒"],["axe","🪓"],["diya lamp","🪔"],["banjo","🪕"],["military helmet","🪖"],["accordion","🪗"],["long drum","🪘"],["coin","🪙"],["carpentry saw","🪚"],["screwdriver","🪛"],["ladder","🪜"],["hook","🪝"],["mirror","🪞"],["window","🪟"],["plunger","🪠"],["sewing needle","🪡"],["knot","🪢"],["bucket","🪣"],["mouse trap","🪤"],["toothbrush","🪥"],["headstone","🪦"],["placard","🪧"],["rock","🪨"],["mirror ball","🪩"],["identification card","🪪"],["low battery","🪫"],["hamsa","🪬"],["folding hand fan","🪭"],["hair pick","🪮"],["khanda","🪯"],["fly","🪰"],["worm","🪱"],["beetle","🪲"],["cockroach","🪳"],["potted plant","🪴"],["wood","🪵"],["feather","🪶"],["lotus","🪷"],["coral","🪸"],["empty nest","🪹"],["nest with eggs","🪺"],["hyacinth","🪻"],["jellyfish","🪼"],["wing","🪽"],["leafless tree","🪾"],["goose","🪿"],["anatomical heart","🫀"],["lungs","🫁"],["people hugging","🫂"],["pregnant man","🫃"],["pregnant person","🫄"],["person with crown","🫅"],["fingerprint","🫆"],["moose","🫎"],["donkey","🫏"],["blueberries","🫐"],["bell pepper","🫑"],["olive","🫒"],["flatbread","🫓"],["tamale","🫔"],["fondue","🫕"],["teapot","🫖"],["pouring liquid","🫗"],["beans","🫘"],["jar","🫙"],["ginger root","🫚"],["pea pod","🫛"],["root vegetable","🫜"],["splatter","🫟"],["melting face","🫠"],["saluting face","🫡"],["face with open eyes and hand over mouth","🫢"],["face with peeking eye","🫣"],["face with diagonal mouth","🫤"],["dotted line face","🫥"],["biting lip","🫦"],["bubbles","🫧"],["shaking face","🫨"],["face with bags under eyes","🫩"],["hand with index finger and thumb crossed","🫰"],["rightwards hand","🫱"],["leftwards hand","🫲"],["palm down hand","🫳"],["palm up hand","🫴"],["index pointing at the viewer","🫵"],["heart hands","🫶"],["leftwards pushing hand","🫷"],["rightwards pushing hand","🫸"],["bangbang","‼️"],["interrobang","⁉️"],["tm","™️"],["information source","ℹ️"],["left right arrow","↔️"],["arrow up down","↕️"],["arrow upper left","↖️"],["arrow upper right","↗️"],["arrow lower right","↘️"],["arrow lower left","↙️"],["leftwards arrow with hook","↩️"],["arrow right hook","↪️"],["watch","⌚"],["hourglass","⌛"],["keyboard","⌨️"],["eject","⏏️"],["fast forward","⏩"],["rewind","⏪"],["arrow double up","⏫"],["arrow double down","⏬"],["black right pointing double triangle with vertical bar","⏭️"],["black left pointing double triangle with vertical bar","⏮️"],["black right pointing triangle with double vertical bar","⏯️"],["stopwatch","⏱️"],["timer clock","⏲️"],["hourglass flowing sand","⏳"],["double vertical bar","⏸️"],["black square for stop","⏹️"],["black circle for record","⏺️"],["m","Ⓜ️"],["black small square","▪️"],["white small square","▫️"],["arrow forward","▶️"],["arrow backward","◀️"],["white medium square","◻️"],["black medium square","◼️"],["white medium small square","◽"],["black medium small square","◾"],["umbrella","☂️"],["snowman","☃️"],["comet","☄️"],["phone","☎️"],["ballot box with check","☑️"],["umbrella with rain drops","☔"],["coffee","☕"],["shamrock","☘️"],["point up","☝️"],["skull and crossbones","☠️"],["radioactive sign","☢️"],["biohazard sign","☣️"],["orthodox cross","☦️"],["star and crescent","☪️"],["peace symbol","☮️"],["yin yang","☯️"],["wheel of dharma","☸️"],["white frowning face","☹️"],["relaxed","☺️"],["female sign","♀️"],["male sign","♂️"],["aries","♈"],["taurus","♉"],["gemini","♊"],["cancer","♋"],["leo","♌"],["virgo","♍"],["libra","♎"],["scorpius","♏"],["sagittarius","♐"],["capricorn","♑"],["aquarius","♒"],["pisces","♓"],["chess pawn","♟️"],["spades","♠️"],["clubs","♣️"],["hearts","♥️"],["diamonds","♦️"],["hotsprings","♨️"],["recycle","♻️"],["infinity","♾️"],["wheelchair","♿"],["hammer and pick","⚒️"],["anchor","⚓"],["crossed swords","⚔️"],["medical symbol","⚕️"],["scales","⚖️"],["alembic","⚗️"],["atom symbol","⚛️"],["fleur de lis","⚜️"],["zap","⚡"],["transgender symbol","⚧️"],["white circle","⚪"],["black circle","⚫"],["coffin","⚰️"],["funeral urn","⚱️"],["soccer","⚽"],["baseball","⚾"],["snowman without snow","⛄"],["partly sunny","⛅"],["thunder cloud and rain","⛈️"],["ophiuchus","⛎"],["pick","⛏️"],["helmet with white cross","⛑️"],["broken chain","⛓️‍💥"],["chains","⛓️"],["no entry","⛔"],["shinto shrine","⛩️"],["church","⛪"],["umbrella on ground","⛱️"],["fountain","⛲"],["golf","⛳"],["ferry","⛴️"],["boat","⛵"],["skier","⛷️"],["ice skate","⛸️"],["woman-bouncing-ball","⛹️‍♀️"],["man-bouncing-ball","⛹️‍♂️"],["person with ball","⛹️"],["tent","⛺"],["fuelpump","⛽"],["fist","✊"],["v","✌️"],["writing hand","✍️"],["black nib","✒️"],["heavy check mark","✔️"],["heavy multiplication x","✖️"],["latin cross","✝️"],["star of david","✡️"],["sparkles","✨"],["eight spoked asterisk","✳️"],["eight pointed black star","✴️"],["sparkle","❇️"],["negative squared cross mark","❎"],["question","❓"],["grey question","❔"],["grey exclamation","❕"],["exclamation","❗"],["heavy heart exclamation mark ornament","❣️"],["heart on fire","❤️‍🔥"],["mending heart","❤️‍🩹"],["heavy plus sign","➕"],["heavy minus sign","➖"],["heavy division sign","➗"],["arrow right","➡️"],["curly loop","➰"],["loop","➿"],["arrow heading up","⤴️"],["arrow heading down","⤵️"],["arrow left","⬅️"],["black large square","⬛"],["white large square","⬜"],["o","⭕"],["part alternation mark","〽️"],["congratulations","㊗️"],["secret","㊙️"]];
+  const dctx=$("cv").getContext("2d");
+  const mcv=document.createElement("canvas");mcv.width=100;mcv.height=100;
+  const mctx=mcv.getContext("2d",{willReadFrequently:true});
+  const cache=new Map();
+  let current="📖",currentName="book",currentY=74;
+  let playing=false,timer=null,idx=-1,filtered=LIST,playOrder="seq",fullLink="";
+
+  function uniOf(emo){
+    return [...emo].map(c=>c.codePointAt(0).toString(16).toUpperCase().padStart(4,"0"))
+      .map((h,i)=> i===0 ? "U+"+h : h).join(" ");
+  }
+  function makeURL(emo,y){
+    const pct=[...emo].map(c=>encodeURIComponent(c)).join("");
+    const svg="%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext x='50' y='"+y+"' text-anchor='middle' font-size='100'%3E"+pct+"%3C/text%3E%3C/svg%3E";
+    return {url:"data:image/svg+xml,"+svg,pct};
+  }
+  function loadImg(u){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u})}
+  function measure(img){
+    mctx.clearRect(0,0,100,100);mctx.drawImage(img,0,0,100,100);
+    const d=mctx.getImageData(0,0,100,100).data;
+    let a=100,b=100,c=-1,e=-1;
+    for(let y=0;y<100;y++)for(let x=0;x<100;x++){
+      if(d[(y*100+x)*4+3]>24){if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>e)e=y;}
+    }
+    if(c<0)return null;
+    const cx=(a+c)/2,cy=(b+e)/2;
+    return {cx,cy,dx:+(cx-50).toFixed(1),dy:+(cy-50).toFixed(1),w:c-a+1,h:e-b+1,inBox:a>=0&&b>=0&&c<=99&&e<=99};
+  }
+  async function findBest(emo){
+    if(cache.has(emo))return cache.get(emo);
+    let y=70,m=null;
+    for(let i=0;i<6;i++){
+      try{m=measure(await loadImg(makeURL(emo,y).url))}catch(e){break}
+      if(!m)break;
+      if(Math.abs(m.dy)<1)break;
+      y=Math.max(55,Math.min(92,+(y-m.dy).toFixed(1)));
+    }
+    if(!m){const r={bestY:78.5,ok:false};cache.set(emo,r);return r}
+    try{m=measure(await loadImg(makeURL(emo,y).url))||m}catch(e){}
+    const r={bestY:+y.toFixed(1),ok:Math.hypot(m.dx,m.dy)<4&&m.inBox&&m.w>=70};
+    cache.set(emo,r);return r;
+  }
+  async function render(emo,y,name){
+    current=emo;currentY=y;
+    if(name!==undefined)currentName=name;
+    const {url,pct}=makeURL(emo,y);
+    $("favicon").href=url;
+    $("ename").textContent=currentName;
+    $("euni").textContent=uniOf(emo);
+    $("ySlider").value=y;$("yVal").textContent=y;
+    try{const im=await loadImg(url);dctx.clearRect(0,0,240,240);dctx.drawImage(im,0,0,240,240)}catch(e){}
+    let m;try{m=measure(await loadImg(url))}catch(e){return}
+    if(!m)return;
+    const off=Math.hypot(m.dx,m.dy),q=$("quality");
+    if(!m.inBox){q.textContent="✂ 裁切";q.className="b bad"}
+    else if(off<4){q.textContent="✓ 居中";q.className="b good"}
+    else{q.textContent="± 偏 "+Math.round(off);q.className="b warn"}
+    $("size").textContent=m.w+"×"+m.h;
+    $("offset").textContent=(m.dx>=0?"+":"")+m.dx+","+(m.dy>=0?"+":"")+m.dy;
+    const chk=cache.get(emo)||await findBest(emo);
+    $("besty").textContent=chk.bestY;
+    $("besty").className=Math.abs(chk.bestY-y)<2?"b good":"b warn";
+    const Q=String.fromCharCode(39);
+    fullLink='<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='+Q+'http://www.w3.org/2000/svg'+Q+' viewBox='+Q+'0 0 100 100'+Q+'%3E%3Ctext x='+Q+'50'+Q+' y='+Q+y+Q+' text-anchor='+Q+'middle'+Q+' font-size='+Q+'100'+Q+'%3E'+pct+'%3C/text%3E%3C/svg%3E">';
+    $("copyText").textContent=fullLink;
+    $("measured").textContent=cache.size;
+  }
+  function badgeState(chk){
+    if(!chk)return {cls:"q",txt:"?"};
+    const ok=Math.abs(chk.bestY-70)<4&&chk.ok;
+    return {cls:ok?"ok":"num",txt:String(chk.bestY)};
+  }
+  const rowH=84,BUFFER=12;
+  let visStart=-1,visEnd=-1;
+  function paintBadge(cell,emo){
+    const b=badgeState(cache.get(emo)),el=cell.querySelector(".badge");
+    if(el){el.className="badge "+b.cls;el.textContent=b.txt}
+  }
+  function renderWindow(){
+    const wrap=$("gridwrap"),top=wrap.scrollTop,h=wrap.clientHeight;
+    const cols=Math.max(1,Math.floor(wrap.clientWidth/84));
+    const start=Math.max(0,Math.floor(top/rowH)*cols-BUFFER*cols);
+    const end=Math.min(filtered.length,Math.ceil((top+h)/rowH)*cols+BUFFER*cols);
+    if(start===visStart&&end===visEnd)return;
+    visStart=start;visEnd=end;
+    const grid=$("grid");grid.innerHTML="";
+    grid.style.paddingTop=(Math.floor(start/cols)*rowH)+"px";
+    const frag=document.createDocumentFragment();
+    for(let i=start;i<end;i++){
+      const [name,emo]=filtered[i],b=badgeState(cache.get(emo));
+      const cell=document.createElement("div");
+      cell.className="cell"+(emo===current?" active":"");
+      cell.dataset.emo=emo;cell.title=name+" · "+uniOf(emo);
+      cell.innerHTML='<span class="badge '+b.cls+'">'+b.txt+'</span><span class="em">'+emo+'</span>';
+      cell.addEventListener("click",()=>{
+        document.querySelectorAll(".cell").forEach(c=>c.classList.remove("active"));
+        cell.classList.add("active");
+        findBest(emo).then(r=>{
+          document.querySelectorAll('.cell[data-emo="'+emo+'"]').forEach(c=>paintBadge(c,emo));
+          render(emo,r.bestY,name);
+        });
+      });
+      frag.appendChild(cell);
+    }
+    grid.appendChild(frag);
+    grid.style.paddingBottom=(Math.max(0,Math.ceil((filtered.length-end)/cols)*rowH))+"px";
+  }
+  function buildGrid(){
+    visStart=-1;visEnd=-1;
+    $("grid").style.paddingTop="0";$("grid").style.paddingBottom="0";
+    $("gridwrap").scrollTop=0;renderWindow();
+    $("total").textContent=filtered.length;$("measured").textContent=cache.size;
+  }
+  $("gridwrap").addEventListener("scroll",renderWindow,{passive:true});
+  window.addEventListener("resize",()=>{visStart=-1;visEnd=-1;renderWindow()});
+  function tick(){
+    if(!playing)return;
+    idx=filtered.length?(playOrder==="rand"?Math.floor(Math.random()*filtered.length):(idx+1)%filtered.length):0;
+    const [name,emo]=filtered[idx];
+    const wrap=$("gridwrap"),cols=Math.max(1,Math.floor(wrap.clientWidth/84));
+    const row=Math.floor(idx/cols),tt=Math.max(0,row*rowH-wrap.clientHeight/2);
+    if(Math.abs(wrap.scrollTop-tt)>rowH)wrap.scrollTop=tt;
+    renderWindow();
+    const cell=[...document.querySelectorAll(".cell")].find(c=>c.dataset.emo===emo);
+    if(cell)cell.classList.add("active");
+    findBest(emo).then(r=>render(emo,r.bestY,name));
+  }
+  function togglePlay(){
+    playing=!playing;
+    const b=$("btnPlay");b.textContent=playing?"⏸ 暂停":"▶ 播放";b.classList.toggle("playing",playing);
+    clearInterval(timer);
+    if(playing){idx=-1;tick();timer=setInterval(tick,parseInt($("speed").value,10))}
+  }
+  function copyText(t,el){
+    if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{});
+    else{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove()}
+    el.title="已复制";setTimeout(()=>el.title=el.id==="emojiCard"?"点击复制这个 emoji":"点击复制完整 favicon 代码",1200);
+  }
+  $("btnPlay").addEventListener("click",togglePlay);
+  $("speed").addEventListener("input",e=>{if(playing){clearInterval(timer);timer=setInterval(tick,parseInt(e.target.value,10))}});
+  $("orderSeg").addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b)return;
+    playOrder=b.dataset.v;
+    $("orderSeg").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+  });
+  $("ySlider").addEventListener("input",e=>render(current,parseFloat(e.target.value),currentName));
+  $("btnCenter").addEventListener("click",()=>findBest(current).then(r=>render(current,r.bestY,currentName)));
+  $("btnStd").addEventListener("click",()=>render(current,70,currentName));
+  $("emojiCard").addEventListener("click",()=>copyText(current,$("emojiCard")));
+  $("copy").addEventListener("click",()=>copyText(fullLink,$("copy")));
+  let st;
+  $("search").addEventListener("input",e=>{
+    clearTimeout(st);st=setTimeout(()=>{
+      const q=e.target.value.trim().toLowerCase();
+      filtered=q?LIST.filter(([n,em])=>n.toLowerCase().includes(q)||em.includes(q)):LIST;
+      idx=-1;buildGrid();
+    },180);
+  });
+  document.addEventListener("keydown",e=>{
+    if(e.code==="Space"&&["INPUT","SELECT","BUTTON"].indexOf(e.target.tagName)<0){e.preventDefault();togglePlay()}
+  });
+  buildGrid();
+  render(current,currentY,currentName);
+})();
+</script>
+</body>
+</html>

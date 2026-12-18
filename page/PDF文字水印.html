@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>PDF 文字水印 · 每一页都盖上你的标记</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2399cc99'/%3E%3Cg fill='none' stroke='%2316331f' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12h16l8 8v32H20z'/%3E%3Cpath d='M36 12v8h8'/%3E%3Cpath d='M26 35l13-8'/%3E%3Cpath d='M26 43l13-8'/%3E%3C/g%3E%3C/svg%3E">
+<script>
+  (function () {
+    var t = localStorage.getItem('pdfmark-theme');
+    document.documentElement.dataset.theme =
+      (t === 'light' || t === 'dark') ? t :
+      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  })();
+</script>
+<style>
+/* ============ 设计令牌：纸与墨（与 H_Tool 其他 PDF 工具一致） ============ */
+:root {
+  color-scheme: light;
+  --paper:       #f5f3ee;
+  --surface:     #fffdf9;
+  --surface-2:   #efece3;
+  --surface-3:   #e7e3d8;
+  --ink:         #1b2232;
+  --ink-2:       #4d576b;
+  --ink-3:       #7f8899;
+  --line:        #ded9cd;
+  --line-2:      #c9c3b4;
+  --accent:      #9c9;
+  --accent-hi:   #85b885;
+  --accent-soft: #edf5ec;
+  --accent-line: #c4dec1;
+  --on-accent:   #16331f;
+  --pdf:         #c2472f;
+  --ok:          #217a54;
+  --err:         #b8352a;
+  --sh-1: 0 1px 2px rgba(27,34,50,.055), 0 1px 1px rgba(27,34,50,.04);
+  --sh-2: 0 10px 30px rgba(27,34,50,.12), 0 2px 8px rgba(27,34,50,.06);
+  --r: 12px;
+  --ease: cubic-bezier(.22,1,.36,1);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper:       #14171d;
+  --surface:     #1b1f27;
+  --surface-2:   #232833;
+  --surface-3:   #2b313d;
+  --ink:         #e9ebef;
+  --ink-2:       #aab2c0;
+  --ink-3:       #79828f;
+  --line:        #303642;
+  --line-2:      #404856;
+  --accent:      #7fae7f;
+  --accent-hi:   #96c196;
+  --accent-soft: #1e3022;
+  --accent-line: #3c5c43;
+  --on-accent:   #10281a;
+  --pdf:         #e06a52;
+  --ok:          #4cbe8b;
+  --err:         #ea7064;
+  --sh-1: 0 1px 2px rgba(0,0,0,.28);
+  --sh-2: 0 12px 34px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.25);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 .9375rem/1.55 var(--font);
+  -webkit-font-smoothing: antialiased;
+  transition: background .3s var(--ease), color .3s var(--ease);
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
+
+.app {
+  max-width: 1180px; height: 100vh; height: 100dvh; margin: 0 auto;
+  padding: 20px 24px 24px;
+  display: flex; flex-direction: column; gap: 16px; min-height: 0;
+}
+
+/* ============ 顶栏 ============ */
+.topbar { flex: none; display: flex; align-items: center; gap: 11px; }
+.mark {
+  width: 36px; height: 36px; flex: none; border-radius: 10px;
+  display: grid; place-items: center;
+  background: var(--accent); color: var(--on-accent); box-shadow: var(--sh-1);
+}
+.mark svg { width: 20px; height: 20px; }
+.brand { min-width: 0; }
+h1 { font-size: 1.0625rem; font-weight: 700; letter-spacing: -.01em; margin: 0; line-height: 1.25; }
+.brand p { margin: 1px 0 0; font-size: .75rem; color: var(--ink-3); }
+.spacer { flex: 1; }
+.file-chip {
+  max-width: 300px; display: none; align-items: center; gap: 7px;
+  padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--ink-2); font-size: .75rem;
+  box-shadow: var(--sh-1); white-space: nowrap;
+}
+.file-chip.on { display: inline-flex; animation: pop .2s var(--ease) both; }
+.file-chip svg { width: 14px; height: 14px; flex: none; color: var(--pdf); }
+.file-chip span { overflow: hidden; text-overflow: ellipsis; }
+.file-chip b { color: var(--ink); font-weight: 600; }
+.icon-btn {
+  width: 36px; height: 36px; flex: none; padding: 0;
+  display: grid; place-items: center;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 10px; cursor: pointer; color: var(--ink-2);
+  transition: background .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease);
+}
+.icon-btn:hover { background: var(--surface-2); color: var(--ink); border-color: var(--line-2); }
+.icon-btn svg { width: 17px; height: 17px; }
+:root[data-theme="light"] .i-moon { display: none; }
+:root[data-theme="dark"]  .i-sun  { display: none; }
+
+/* ============ 主体两栏 ============ */
+.main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 344px; gap: 16px; }
+@keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* ---- 预览区 ---- */
+.preview-pane {
+  min-height: 0; display: flex; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r); box-shadow: var(--sh-1); overflow: hidden;
+}
+.preview-head {
+  flex: none; display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2);
+  font-size: .75rem; color: var(--ink-2);
+}
+.preview-head svg { width: 14px; height: 14px; color: var(--ink-3); }
+.preview-head .page-info { margin-left: auto; font-family: var(--mono); color: var(--ink-3); font-size: .72rem; }
+.stage {
+  flex: 1; min-height: 0; padding: 18px;
+  display: grid; place-items: center; overflow: auto;
+  background:
+    radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--surface-3) 45%, transparent), transparent 70%),
+    var(--surface-2);
+}
+.paper {
+  position: relative; display: grid; place-items: center;
+  max-width: 100%; max-height: 100%;
+}
+.paper canvas { display: block; max-width: 100%; max-height: 100%; box-shadow: var(--sh-2); background: #fff; }
+#wmCanvas { position: absolute; inset: 0; margin: auto; pointer-events: none; }
+.stage-hint {
+  position: absolute; z-index: 2; text-align: center; pointer-events: none;
+  color: var(--ink-3); font-size: .8125rem;
+}
+.stage-hint b { display: block; color: var(--ink-2); font-size: .9375rem; margin-bottom: 3px; }
+.stage-hint[hidden] { display: none; }
+
+/* ---- 设置面板 ---- */
+.panel {
+  min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px;
+  padding: 18px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh-1);
+}
+.panel-title { display: flex; align-items: center; gap: 8px; font-size: .8125rem; font-weight: 700; }
+.panel-title svg { width: 15px; height: 15px; color: var(--accent-hi); }
+.field { display: flex; flex-direction: column; gap: 7px; }
+.field > label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: .75rem; color: var(--ink-2); }
+.field > label b { font-family: var(--mono); font-size: .75rem; font-weight: 600; color: var(--ink); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.text-input {
+  width: 100%; height: 38px; padding: 0 11px;
+  border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface-2);
+  font-size: .875rem; transition: border-color .16s var(--ease), box-shadow .16s var(--ease);
+}
+.text-input:focus { outline: none; border-color: var(--accent-hi); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+input[type="range"] {
+  width: 100%; height: 4px; margin: 7px 0; appearance: none; -webkit-appearance: none;
+  background: var(--surface-3); border-radius: 999px; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none; -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--surface); box-shadow: var(--sh-1);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 13px; height: 13px; border-radius: 50%; background: var(--accent);
+  border: 2px solid var(--surface); box-shadow: var(--sh-1);
+}
+.seg { display: flex; gap: 3px; padding: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; }
+.seg button {
+  flex: 1; min-height: 29px; padding: 0 6px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--ink-2);
+  font-size: .75rem; cursor: pointer;
+  transition: background .16s var(--ease), color .16s var(--ease);
+}
+.seg button:hover { color: var(--ink); }
+.seg button.on { background: var(--surface); color: var(--accent-hi); font-weight: 700; box-shadow: var(--sh-1); }
+.colors { display: flex; align-items: center; gap: 7px; }
+.swatch {
+  width: 25px; height: 25px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgba(127,127,127,.28);
+  transition: transform .14s var(--ease), box-shadow .14s var(--ease);
+}
+.swatch:hover { transform: scale(1.13); }
+.swatch.on { box-shadow: inset 0 0 0 1px rgba(127,127,127,.28), 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.color-custom { width: 25px; height: 25px; padding: 0; border: 1px solid var(--line-2); border-radius: 7px; background: none; cursor: pointer; overflow: hidden; }
+.color-custom::-webkit-color-swatch-wrapper { padding: 2px; }
+.color-custom::-webkit-color-swatch { border: 0; border-radius: 4px; }
+
+.divider { height: 1px; background: var(--line); margin: 0; }
+.actions { display: grid; grid-template-columns: 1fr 1.35fr; gap: 9px; margin-top: auto; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent;
+  font-weight: 600; font-size: .875rem; cursor: pointer; white-space: nowrap;
+  transition: background .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease), transform .12s var(--ease), box-shadow .18s var(--ease);
+}
+.btn svg { width: 15px; height: 15px; flex: none; }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--accent); color: var(--on-accent); box-shadow: var(--sh-1); }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hi); box-shadow: var(--sh-2); }
+.btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line-2); }
+.btn-ghost:hover { background: var(--surface-2); }
+.btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+.footnote { margin: 0; font-size: .7rem; line-height: 1.5; color: var(--ink-3); }
+
+/* ---- 拖放高亮 ---- */
+body.dragging::after {
+  content: "松开即可加入 PDF"; position: fixed; z-index: 99; inset: 10px;
+  display: grid; place-items: center; pointer-events: none;
+  border: 2px dashed var(--accent-line); border-radius: 18px;
+  background: color-mix(in srgb, var(--accent-soft) 88%, transparent);
+  color: var(--on-accent); font-size: 1.05rem; font-weight: 700;
+}
+
+@media (max-width: 860px) {
+  html, body { height: auto; }
+  .app { height: auto; min-height: 100dvh; padding: 16px; }
+  .main { grid-template-columns: 1fr; }
+  .stage { min-height: 320px; }
+  .panel { overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13l7-4"/><path d="M9 17l7-4"/>
+      </svg>
+    </span>
+    <div class="brand">
+      <h1>PDF 文字水印</h1>
+      <p>给每一页盖上你的标记 · 全程本地处理</p>
+    </div>
+    <span class="spacer"></span>
+    <div class="file-chip" id="fileChip" title="当前文件">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>
+      <span id="fileChipText"></span>
+    </div>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="切换深浅色" title="切换深浅色">
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+    </button>
+  </header>
+
+  <main class="main">
+    <section class="preview-pane" aria-label="水印预览">
+      <div class="preview-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></svg>
+        <span>实时预览 · 第一页</span>
+        <span class="page-info" id="pageInfo">未载入文件</span>
+      </div>
+      <div class="stage" id="stage">
+        <div class="paper" id="paper">
+          <canvas id="pdfCanvas"></canvas>
+          <canvas id="wmCanvas"></canvas>
+        </div>
+        <div class="stage-hint" id="stageHint"><b>拖入 PDF，或点击右侧「选择 PDF」</b>水印会按当前设置实时叠加显示</div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="水印设置">
+      <div class="panel-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        水印设置
+      </div>
+
+      <div class="field">
+        <label for="wmText">水印文字 <b id="charCount">7 字</b></label>
+        <input class="text-input" id="wmText" type="text" maxlength="60" value="仅限招投标使用" placeholder="输入水印文字" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="fontSize">字号 <b><span id="fontSizeVal">48</span> pt</b></label>
+          <input id="fontSize" type="range" min="12" max="120" step="1" value="48">
+        </div>
+        <div class="field">
+          <label for="opacity">透明度 <b><span id="opacityVal">18</span>%</b></label>
+          <input id="opacity" type="range" min="5" max="100" step="1" value="18">
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="angle">倾斜角度 <b><span id="angleVal">-30</span>°</b></label>
+          <input id="angle" type="range" min="-90" max="90" step="1" value="-30">
+        </div>
+        <div class="field">
+          <label>颜色</label>
+          <div class="colors" id="colors">
+            <button class="swatch on" type="button" data-color="#c2472f" style="background:#c2472f" title="朱红" aria-label="朱红"></button>
+            <button class="swatch" type="button" data-color="#1b2232" style="background:#1b2232" title="墨黑" aria-label="墨黑"></button>
+            <button class="swatch" type="button" data-color="#7f8899" style="background:#7f8899" title="灰" aria-label="灰"></button>
+            <button class="swatch" type="button" data-color="#217a54" style="background:#217a54" title="绿" aria-label="绿"></button>
+            <input class="color-custom" id="colorCustom" type="color" value="#c2472f" title="自定义颜色" aria-label="自定义颜色">
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>排布方式</label>
+        <div class="seg" id="layoutSeg">
+          <button type="button" class="on" data-v="tile">平铺整页</button>
+          <button type="button" data-v="center">居中一条</button>
+        </div>
+      </div>
+
+      <div class="field" id="gapField">
+        <label for="gap">平铺间距 <b><span id="gapVal">56</span> pt</b></label>
+        <input id="gap" type="range" min="0" max="200" step="2" value="56">
+      </div>
+
+      <hr class="divider">
+
+      <div class="actions">
+        <button class="btn btn-ghost" id="pickBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          选择 PDF
+        </button>
+        <button class="btn btn-primary" id="stampBtn" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span id="stampBtnText">加水印并下载</span>
+        </button>
+      </div>
+      <p class="footnote" id="footnote">可一次选择多个 PDF，逐个加上水印；文件名后追加「_水印」，原文件不变。</p>
+    </section>
+  </main>
+</div>
+
+<input type="file" id="fileInput" accept="application/pdf,.pdf" multiple hidden>
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var BASE_FS = 64;                       // 水印图案的基准字号（pt）
+  var DPR = Math.min(window.devicePixelRatio || 1, 2);
+  var FONT_STACK = '600 64px "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif';
+  var state = { files: [], pdfDoc: null, totalPages: 0, stamp: null, viewScale: 1, token: 0, busy: false };
+
+  /* ---------- 主题 ---------- */
+  $('#themeBtn').addEventListener('click', function () {
+    var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('pdfmark-theme', next); } catch (e) {}
+  });
+
+  /* ---------- 水印图案：canvas 渲染中文 → PNG（pdf-lib 标准字体不支持中文） ---------- */
+  function buildStamp() {
+    var text = $('#wmText').value.trim() || '仅限招投标使用';
+    var color = $('#colorCustom').value;
+    var angle = +$('#angle').value;
+
+    var measure = document.createElement('canvas').getContext('2d');
+    measure.font = FONT_STACK;
+    var tw = Math.max(1, Math.ceil(measure.measureText(text).width));
+    var padX = 36, padY = 22;
+    var baseW = tw + padX * 2, baseH = BASE_FS + padY * 2;
+    var rad = angle * Math.PI / 180;
+    var cw = Math.abs(baseW * Math.cos(rad)) + Math.abs(baseH * Math.sin(rad));
+    var ch = Math.abs(baseW * Math.sin(rad)) + Math.abs(baseH * Math.cos(rad));
+
+    var c = document.createElement('canvas');
+    var Q = 3; // 图案超采样，避免放大后模糊
+    c.width = Math.ceil(cw * Q); c.height = Math.ceil(ch * Q);
+    var ctx = c.getContext('2d');
+    ctx.scale(Q, Q);
+    ctx.translate(cw / 2, ch / 2);
+    ctx.rotate(rad);
+    ctx.font = FONT_STACK;
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 0, 0);
+
+    var url = c.toDataURL('image/png');
+    var img = new Image();
+    state.stamp = { w: cw, h: ch, base64: url.split(',')[1], img: img, key: text + '|' + color + '|' + angle };
+    img.onload = drawWatermark;
+    img.src = url;
+  }
+
+  /* ---------- 预览绘制 ---------- */
+  function drawWatermark() {
+    var s = state.stamp;
+    if (!s || !s.img.complete || !s.img.naturalWidth) return;
+    var base = $('#pdfCanvas'), target = $('#wmCanvas');
+    if (!base.width || !base.height) return;
+    target.width = base.width; target.height = base.height;
+    target.style.width = base.style.width || (base.width / DPR) + 'px';
+    target.style.height = base.style.height || (base.height / DPR) + 'px';
+
+    var ctx = target.getContext('2d');
+    ctx.clearRect(0, 0, target.width, target.height);
+    var scale = state.viewScale;                 // canvas 像素 / PDF 点
+    var f = +$('#fontSize').value / BASE_FS;
+    var iw = s.w * f * scale, ih = s.h * f * scale;
+    if (iw < 1 || ih < 1) return;
+    ctx.globalAlpha = +$('#opacity').value / 100;
+
+    if ($('#layoutSeg .on').dataset.v === 'tile') {
+      var gap = +$('#gap').value * scale;
+      var stepX = iw + gap, stepY = ih + gap;
+      var sx = ((target.width % stepX) - stepX) / 2;
+      var sy = ((target.height % stepY) - stepY) / 2;
+      for (var x = sx; x < target.width; x += stepX) {
+        for (var y = sy; y < target.height; y += stepY) ctx.drawImage(s.img, x, y, iw, ih);
+      }
+    } else {
+      ctx.drawImage(s.img, (target.width - iw) / 2, (target.height - ih) / 2, iw, ih);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawBlankPage() {
+    var stage = $('#stage');
+    var availW = Math.max(120, stage.clientWidth - 44);
+    var availH = Math.max(160, stage.clientHeight - 44);
+    var ratio = 297 / 210;
+    var w = Math.min(availW, availH / ratio), h = w * ratio;
+    var c = $('#pdfCanvas');
+    c.width = Math.round(w * DPR); c.height = Math.round(h * DPR);
+    c.style.width = w + 'px'; c.style.height = h + 'px';
+    var ctx = c.getContext('2d');
+    ctx.scale(DPR, DPR);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(27,34,50,.12)';
+    ctx.fillRect(w * .13, h * .12, w * .44, Math.max(3, h * .018));
+    for (var i = 0; i < 12; i++) {
+      ctx.fillStyle = 'rgba(27,34,50,' + (i % 4 === 3 ? '.05' : '.085') + ')';
+      ctx.fillRect(w * .13, h * (.20 + i * .052), w * (i % 4 === 3 ? .52 : .74), Math.max(2, h * .007));
+    }
+    state.viewScale = w / 595.28; // A4 宽 595.28pt
+    drawWatermark();
+  }
+
+  async function renderFirstPage() {
+    var token = ++state.token;
+    if (!state.pdfDoc) { drawBlankPage(); return; }
+    try {
+      var page = await state.pdfDoc.getPage(1);
+      if (token !== state.token) return;
+      var vp1 = page.getViewport({ scale: 1 });
+      var stage = $('#stage');
+      var availW = Math.max(120, stage.clientWidth - 44);
+      var availH = Math.max(160, stage.clientHeight - 44);
+      var fit = Math.min(availW / vp1.width, availH / vp1.height);
+      var vp = page.getViewport({ scale: fit * DPR });
+      var c = $('#pdfCanvas');
+      c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+      c.style.width = (vp.width / DPR) + 'px'; c.style.height = (vp.height / DPR) + 'px';
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      if (token !== state.token) return;
+      state.viewScale = fit * DPR;
+      drawWatermark();
+    } catch (e) {
+      console.error('预览渲染失败', e);
+      drawBlankPage();
+    }
+  }
+
+  var previewTimer = null;
+  function schedulePreview(needStamp) {
+    if (needStamp) buildStamp();
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(drawWatermark, 60);
+  }
+
+  /* ---------- 控件绑定 ---------- */
+  function syncLabels() {
+    $('#fontSizeVal').textContent = $('#fontSize').value;
+    $('#opacityVal').textContent = $('#opacity').value;
+    $('#angleVal').textContent = $('#angle').value;
+    $('#gapVal').textContent = $('#gap').value;
+    $('#charCount').textContent = $('#wmText').value.length + ' 字';
+    $('#gapField').style.display = $('#layoutSeg .on').dataset.v === 'tile' ? '' : 'none';
+  }
+  ['fontSize', 'opacity', 'angle', 'gap'].forEach(function (id) {
+    $('#' + id).addEventListener('input', function () { syncLabels(); schedulePreview(false); });
+  });
+  $('#wmText').addEventListener('input', function () { syncLabels(); schedulePreview(true); });
+  $('#colors').addEventListener('click', function (e) {
+    var sw = e.target.closest('.swatch');
+    if (!sw) return;
+    $('#colorCustom').value = sw.dataset.color;
+    Array.prototype.forEach.call($('#colors').querySelectorAll('.swatch'), function (b) { b.classList.toggle('on', b === sw); });
+    buildStamp();
+  });
+  $('#colorCustom').addEventListener('input', function () {
+    Array.prototype.forEach.call($('#colors').querySelectorAll('.swatch'), function (b) { b.classList.remove('on'); });
+    buildStamp();
+  });
+  $('#layoutSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
+    syncLabels(); schedulePreview(false);
+  });
+
+  /* ---------- 文件载入 ---------- */
+  $('#pickBtn').addEventListener('click', function () { $('#fileInput').click(); });
+  $('#fileInput').addEventListener('change', function () {
+    if (this.files.length) loadFiles(this.files);
+    this.value = '';
+  });
+
+  var dragDepth = 0;
+  window.addEventListener('dragenter', function (e) { e.preventDefault(); if (++dragDepth === 1) document.body.classList.add('dragging'); });
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('dragleave', function (e) { e.preventDefault(); if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove('dragging'); } });
+  window.addEventListener('drop', function (e) {
+    e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging');
+    var list = Array.prototype.filter.call(e.dataTransfer.files, function (f) { return /\.pdf$/i.test(f.name) || f.type === 'application/pdf'; });
+    if (list.length) loadFiles(list);
+  });
+
+  async function loadFiles(list) {
+    state.files = Array.prototype.slice.call(list);
+    var first = state.files[0];
+    try {
+      var buf = await first.arrayBuffer();
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+      state.pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+      state.totalPages = state.pdfDoc.numPages;
+      $('#stageHint').hidden = true;
+      $('#stampBtn').disabled = false;
+      $('#fileChip').classList.add('on');
+      $('#fileChipText').innerHTML = (state.files.length > 1 ? state.files.length + ' 个文件 · ' : '') + '<b></b>';
+      $('#fileChipText b').textContent = first.name;
+      $('#pageInfo').textContent = '第 1 / ' + state.totalPages + ' 页';
+      renderFirstPage();
+    } catch (e) {
+      state.pdfDoc = null; state.totalPages = 0;
+      $('#stageHint').innerHTML = '<b>无法打开这个 PDF</b>' + (e && e.message ? e.message : '请确认文件未加密或损坏');
+      $('#stageHint').hidden = false;
+      $('#stampBtn').disabled = true;
+      console.error(e);
+    }
+  }
+
+  /* ---------- 导出：给所有页面叠加水印 ---------- */
+  function outName(name) {
+    var dot = name.lastIndexOf('.');
+    return (dot > 0 ? name.slice(0, dot) : name) + '_水印.pdf';
+  }
+
+  async function stampOne(file) {
+    var s = state.stamp;
+    var src = new Uint8Array(await file.arrayBuffer());
+    var pdf = await PDFLib.PDFDocument.load(src);
+    var bin = atob(s.base64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var img = await pdf.embedPng(bytes);
+
+    var f = +$('#fontSize').value / BASE_FS;
+    var iw = s.w * f, ih = s.h * f;
+    var opacity = +$('#opacity').value / 100;
+    var tile = $('#layoutSeg .on').dataset.v === 'tile';
+    var gap = +$('#gap').value;
+
+    pdf.getPages().forEach(function (page) {
+      var pw = page.getWidth(), ph = page.getHeight();
+      if (tile) {
+        var stepX = iw + gap, stepY = ih + gap;
+        var sx = ((pw % stepX) - stepX) / 2, sy = ((ph % stepY) - stepY) / 2;
+        for (var x = sx; x < pw; x += stepX) {
+          for (var y = sy; y < ph; y += stepY) {
+            page.drawImage(img, { x: x, y: y, width: iw, height: ih, opacity: opacity });
+          }
+        }
+      } else {
+        page.drawImage(img, { x: (pw - iw) / 2, y: (ph - ih) / 2, width: iw, height: ih, opacity: opacity });
+      }
+    });
+    return pdf.save({ useObjectStreams: true });
+  }
+
+  $('#stampBtn').addEventListener('click', async function () {
+    if (state.busy || !state.files.length || !state.stamp) return;
+    state.busy = true;
+    this.disabled = true;
+    var btnText = $('#stampBtnText'), original = btnText.textContent;
+    var ok = 0, failed = [];
+    try {
+      for (var i = 0; i < state.files.length; i++) {
+        btnText.textContent = '处理中 ' + (i + 1) + '/' + state.files.length;
+        try {
+          var data = await stampOne(state.files[i]);
+          var url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
+          var a = document.createElement('a');
+          a.href = url; a.download = outName(state.files[i].name);
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function (u) { URL.revokeObjectURL(u); }, 30000, url);
+          ok++;
+        } catch (e) {
+          failed.push(state.files[i].name);
+          console.error('加水印失败', e);
+        }
+      }
+      btnText.textContent = ok ? '已下载 ' + ok + ' 个' : '处理失败';
+      $('#footnote').textContent = failed.length
+        ? '失败：' + failed.join('、') + '（文件可能加密或损坏）'
+        : '已处理 ' + ok + ' 个文件，原文件未改动。';
+    } finally {
+      state.busy = false;
+      this.disabled = false;
+      setTimeout(function () { btnText.textContent = original; }, 2200);
+    }
+  });
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      if (state.pdfDoc) renderFirstPage(); else drawBlankPage();
+    }, 150);
+  });
+
+  /* ---------- 启动 ---------- */
+  syncLabels();
+  buildStamp();
+  drawBlankPage();
+})();
+</script>
+</body>
+</html>
