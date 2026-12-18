@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>PDF 文字水印 · 每一页都盖上你的标记</title>
+<title>PDF 文字水印</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2399cc99'/%3E%3Cg fill='none' stroke='%2316331f' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12h16l8 8v32H20z'/%3E%3Cpath d='M36 12v8h8'/%3E%3Cpath d='M26 35l13-8'/%3E%3Cpath d='M26 43l13-8'/%3E%3C/g%3E%3C/svg%3E">
 <script>
   (function () {
@@ -33,7 +33,6 @@
   --accent-line: #c4dec1;
   --on-accent:   #16331f;
   --pdf:         #c2472f;
-  --ok:          #217a54;
   --err:         #b8352a;
   --sh-1: 0 1px 2px rgba(27,34,50,.055), 0 1px 1px rgba(27,34,50,.04);
   --sh-2: 0 10px 30px rgba(27,34,50,.12), 0 2px 8px rgba(27,34,50,.06);
@@ -59,7 +58,6 @@
   --accent-line: #3c5c43;
   --on-accent:   #10281a;
   --pdf:         #e06a52;
-  --ok:          #4cbe8b;
   --err:         #ea7064;
   --sh-1: 0 1px 2px rgba(0,0,0,.28);
   --sh-2: 0 12px 34px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.25);
@@ -84,7 +82,7 @@ button, input { font: inherit; color: inherit; }
   display: flex; flex-direction: column; gap: 16px; min-height: 0;
 }
 
-/* ============ 顶栏 ============ */
+/* ============ 顶栏：标题 + 三个按钮 ============ */
 .topbar { flex: none; display: flex; align-items: center; gap: 11px; }
 .mark {
   width: 36px; height: 36px; flex: none; border-radius: 10px;
@@ -92,29 +90,21 @@ button, input { font: inherit; color: inherit; }
   background: var(--accent); color: var(--on-accent); box-shadow: var(--sh-1);
 }
 .mark svg { width: 20px; height: 20px; }
-.brand { min-width: 0; }
 h1 { font-size: 1.0625rem; font-weight: 700; letter-spacing: -.01em; margin: 0; line-height: 1.25; }
-.brand p { margin: 1px 0 0; font-size: .75rem; color: var(--ink-3); }
 .spacer { flex: 1; }
-.file-chip {
-  max-width: 300px; display: none; align-items: center; gap: 7px;
-  padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--surface); color: var(--ink-2); font-size: .75rem;
-  box-shadow: var(--sh-1); white-space: nowrap;
-}
-.file-chip.on { display: inline-flex; animation: pop .2s var(--ease) both; }
-.file-chip svg { width: 14px; height: 14px; flex: none; color: var(--pdf); }
-.file-chip span { overflow: hidden; text-overflow: ellipsis; }
-.file-chip b { color: var(--ink); font-weight: 600; }
 .icon-btn {
   width: 36px; height: 36px; flex: none; padding: 0;
   display: grid; place-items: center;
   background: var(--surface); border: 1px solid var(--line);
   border-radius: 10px; cursor: pointer; color: var(--ink-2);
-  transition: background .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease);
+  transition: background .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease);
 }
 .icon-btn:hover { background: var(--surface-2); color: var(--ink); border-color: var(--line-2); }
 .icon-btn svg { width: 17px; height: 17px; }
+.icon-btn:active { transform: translateY(1px); }
+.icon-btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; box-shadow: var(--sh-1); }
+.icon-btn.primary:hover:not(:disabled) { background: var(--accent-hi); box-shadow: var(--sh-2); }
+.icon-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
 :root[data-theme="light"] .i-moon { display: none; }
 :root[data-theme="dark"]  .i-sun  { display: none; }
 
@@ -122,19 +112,12 @@ h1 { font-size: 1.0625rem; font-weight: 700; letter-spacing: -.01em; margin: 0; 
 .main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 344px; gap: 16px; }
 @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
 
-/* ---- 预览区 ---- */
+/* ---- 预览区：直接是预览内容 ---- */
 .preview-pane {
   min-height: 0; display: flex; flex-direction: column;
   background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--r); box-shadow: var(--sh-1); overflow: hidden;
 }
-.preview-head {
-  flex: none; display: flex; align-items: center; gap: 8px;
-  padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2);
-  font-size: .75rem; color: var(--ink-2);
-}
-.preview-head svg { width: 14px; height: 14px; color: var(--ink-3); }
-.preview-head .page-info { margin-left: auto; font-family: var(--mono); color: var(--ink-3); font-size: .72rem; }
 .stage {
   flex: 1; min-height: 0; padding: 18px;
   display: grid; place-items: center; overflow: auto;
@@ -142,10 +125,7 @@ h1 { font-size: 1.0625rem; font-weight: 700; letter-spacing: -.01em; margin: 0; 
     radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--surface-3) 45%, transparent), transparent 70%),
     var(--surface-2);
 }
-.paper {
-  position: relative; display: grid; place-items: center;
-  max-width: 100%; max-height: 100%;
-}
+.paper { position: relative; display: grid; place-items: center; max-width: 100%; max-height: 100%; }
 .paper canvas { display: block; max-width: 100%; max-height: 100%; }
 #pdfCanvas { background: #fff; box-shadow: var(--sh-2); }
 #wmCanvas { position: absolute; inset: 0; margin: auto; pointer-events: none; background: transparent; }
@@ -156,15 +136,55 @@ h1 { font-size: 1.0625rem; font-weight: 700; letter-spacing: -.01em; margin: 0; 
 .stage-hint b { display: block; color: var(--ink-2); font-size: .9375rem; margin-bottom: 3px; }
 .stage-hint[hidden] { display: none; }
 
-/* ---- 设置面板 ---- */
+/* ---- 水印卡片列表（滚动区：首尾行不渐隐、无滚动条、可拖动） ---- */
 .panel {
-  min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px;
-  padding: 18px; background: var(--surface);
-  border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh-1);
+  min-height: 0; display: flex; flex-direction: column;
 }
-.panel-title { display: flex; align-items: center; gap: 8px; font-size: .8125rem; font-weight: 700; }
-.panel-title svg { width: 15px; height: 15px; color: var(--accent-hi); }
+.wm-scroll {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: none; -ms-overflow-style: none;
+  cursor: grab;
+}
+.wm-scroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.wm-scroll.grabbing { cursor: grabbing; user-select: none; }
+.wm-scroll.fade-top {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 100%);
+}
+.wm-scroll.fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20px), transparent 100%);
+}
+.wm-scroll.fade-top.fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
+}
+.wm-list { display: flex; flex-direction: column; gap: 6px; padding: 2px; }
+.wm-card { border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); overflow: hidden; transition: border-color .16s var(--ease); }
+.wm-card.open { border-color: var(--accent-line); background: var(--surface); }
+.wm-head { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 7px 10px; cursor: pointer; user-select: none; }
+.wm-head:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.wm-seq {
+  flex: none; min-width: 18px; height: 18px; padding: 0 5px;
+  display: grid; place-items: center; border-radius: 5px;
+  background: var(--surface-3); color: var(--ink-2);
+  font-family: var(--mono); font-size: .66rem; font-weight: 600;
+}
+.wm-card.open .wm-seq { background: var(--accent); color: var(--on-accent); }
+.wm-dot { width: 9px; height: 9px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(127,127,127,.28); }
+.wm-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; font-weight: 600; }
+.wm-meta { flex: none; font-family: var(--mono); font-size: .68rem; color: var(--ink-3); }
+.wm-del { width: 20px; height: 20px; flex: none; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--ink-3); cursor: pointer; display: grid; place-items: center; }
+.wm-del svg { width: 13px; height: 13px; }
+.wm-del:hover { background: color-mix(in srgb, var(--err) 16%, transparent); color: var(--err); }
+.wm-chev { width: 13px; height: 13px; flex: none; color: var(--ink-3); transition: transform .18s var(--ease); }
+.wm-card.open .wm-chev { transform: rotate(180deg); }
+.wm-body { display: flex; flex-direction: column; gap: 14px; padding: 4px 11px 13px; }
+.wm-body[hidden] { display: none; }
+
+/* ---- 卡片内表单 ---- */
 .field { display: flex; flex-direction: column; gap: 7px; }
+.field[hidden] { display: none; }
 .field > label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: .75rem; color: var(--ink-2); }
 .field > label b { font-family: var(--mono); font-size: .75rem; font-weight: 600; color: var(--ink); }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -207,26 +227,9 @@ input[type="range"]::-moz-range-thumb {
 .color-custom::-webkit-color-swatch-wrapper { padding: 2px; }
 .color-custom::-webkit-color-swatch { border: 0; border-radius: 4px; }
 
-.divider { height: 1px; background: var(--line); margin: 0; }
-.actions { display: grid; grid-template-columns: 1fr 1.35fr; gap: 9px; margin-top: auto; }
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  min-height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent;
-  font-weight: 600; font-size: .875rem; cursor: pointer; white-space: nowrap;
-  transition: background .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease), transform .12s var(--ease), box-shadow .18s var(--ease);
-}
-.btn svg { width: 15px; height: 15px; flex: none; }
-.btn:active { transform: translateY(1px); }
-.btn-primary { background: var(--accent); color: var(--on-accent); box-shadow: var(--sh-1); }
-.btn-primary:hover:not(:disabled) { background: var(--accent-hi); box-shadow: var(--sh-2); }
-.btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line-2); }
-.btn-ghost:hover { background: var(--surface-2); }
-.btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
-.footnote { margin: 0; font-size: .7rem; line-height: 1.5; color: var(--ink-3); }
-
 /* ---- 拖放高亮 ---- */
 body.dragging::after {
-  content: "松开即可加入 PDF"; position: fixed; z-index: 99; inset: 10px;
+  content: "松开即可载入 PDF"; position: fixed; z-index: 99; inset: 10px;
   display: grid; place-items: center; pointer-events: none;
   border: 2px dashed var(--accent-line); border-radius: 18px;
   background: color-mix(in srgb, var(--accent-soft) 88%, transparent);
@@ -238,7 +241,7 @@ body.dragging::after {
   .app { height: auto; min-height: 100dvh; padding: 16px; }
   .main { grid-template-columns: 1fr; }
   .stage { min-height: 320px; }
-  .panel { overflow: visible; }
+  .wm-scroll { max-height: 60vh; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 </style>
@@ -251,107 +254,43 @@ body.dragging::after {
         <path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13l7-4"/><path d="M9 17l7-4"/>
       </svg>
     </span>
-    <div class="brand">
-      <h1>PDF 文字水印</h1>
-      <p>给每一页盖上你的标记 · 全程本地处理</p>
-    </div>
+    <h1>PDF 文字水印</h1>
     <span class="spacer"></span>
-    <div class="file-chip" id="fileChip" title="当前文件">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>
-      <span id="fileChipText"></span>
-    </div>
+    <button class="icon-btn" id="addWm" type="button" title="添加一条水印" aria-label="添加一条水印">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <button class="icon-btn" id="pickBtn" type="button" title="选择 PDF" aria-label="选择 PDF">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+    </button>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="切换深浅色" title="切换深浅色">
       <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+    </button>
+    <button class="icon-btn primary" id="stampBtn" type="button" title="加水印并下载" aria-label="加水印并下载" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
     </button>
   </header>
 
   <main class="main">
     <section class="preview-pane" aria-label="水印预览">
-      <div class="preview-head">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></svg>
-        <span>实时预览 · 第一页</span>
-        <span class="page-info" id="pageInfo">未载入文件</span>
-      </div>
       <div class="stage" id="stage">
         <div class="paper" id="paper">
           <canvas id="pdfCanvas"></canvas>
           <canvas id="wmCanvas"></canvas>
         </div>
-        <div class="stage-hint" id="stageHint"><b>拖入 PDF，或点击右侧「选择 PDF」</b>水印会按当前设置实时叠加显示</div>
+        <div class="stage-hint" id="stageHint"><b>拖入 PDF，或点击上方「选择 PDF」</b>水印会按当前设置实时叠加显示</div>
       </div>
     </section>
 
     <section class="panel" aria-label="水印设置">
-      <div class="panel-title">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
-        水印设置
+      <div class="wm-scroll" id="wmScroll">
+        <div class="wm-list" id="wmList"></div>
       </div>
-
-      <div class="field">
-        <label for="wmText">水印文字 <b id="charCount">7 字</b></label>
-        <input class="text-input" id="wmText" type="text" maxlength="60" value="仅限招投标使用" placeholder="输入水印文字" autocomplete="off" spellcheck="false">
-      </div>
-
-      <div class="row2">
-        <div class="field">
-          <label for="fontSize">字号 <b><span id="fontSizeVal">48</span> pt</b></label>
-          <input id="fontSize" type="range" min="12" max="120" step="1" value="48">
-        </div>
-        <div class="field">
-          <label for="opacity">透明度 <b><span id="opacityVal">18</span>%</b></label>
-          <input id="opacity" type="range" min="5" max="100" step="1" value="18">
-        </div>
-      </div>
-
-      <div class="row2">
-        <div class="field">
-          <label for="angle">倾斜角度 <b><span id="angleVal">-30</span>°</b></label>
-          <input id="angle" type="range" min="-90" max="90" step="1" value="-30">
-        </div>
-        <div class="field">
-          <label>颜色</label>
-          <div class="colors" id="colors">
-            <button class="swatch on" type="button" data-color="#c2472f" style="background:#c2472f" title="朱红" aria-label="朱红"></button>
-            <button class="swatch" type="button" data-color="#1b2232" style="background:#1b2232" title="墨黑" aria-label="墨黑"></button>
-            <button class="swatch" type="button" data-color="#7f8899" style="background:#7f8899" title="灰" aria-label="灰"></button>
-            <button class="swatch" type="button" data-color="#217a54" style="background:#217a54" title="绿" aria-label="绿"></button>
-            <input class="color-custom" id="colorCustom" type="color" value="#c2472f" title="自定义颜色" aria-label="自定义颜色">
-          </div>
-        </div>
-      </div>
-
-      <div class="field">
-        <label>排布方式</label>
-        <div class="seg" id="layoutSeg">
-          <button type="button" class="on" data-v="tile">平铺整页</button>
-          <button type="button" data-v="center">居中一条</button>
-        </div>
-      </div>
-
-      <div class="field" id="gapField">
-        <label for="gap">平铺间距 <b><span id="gapVal">56</span> pt</b></label>
-        <input id="gap" type="range" min="0" max="200" step="2" value="56">
-      </div>
-
-      <hr class="divider">
-
-      <div class="actions">
-        <button class="btn btn-ghost" id="pickBtn" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-          选择 PDF
-        </button>
-        <button class="btn btn-primary" id="stampBtn" type="button" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-          <span id="stampBtnText">加水印并下载</span>
-        </button>
-      </div>
-      <p class="footnote" id="footnote">可一次选择多个 PDF，逐个加上水印；文件名后追加「_水印」，原文件不变。</p>
     </section>
   </main>
 </div>
 
-<input type="file" id="fileInput" accept="application/pdf,.pdf" multiple hidden>
+<input type="file" id="fileInput" accept="application/pdf,.pdf" hidden>
 <script src="vendor/pdf.min.js"></script>
 <script src="vendor/pdf-lib.min.js"></script>
 <script>
@@ -361,7 +300,30 @@ body.dragging::after {
   var BASE_FS = 64;                       // 水印图案的基准字号（pt）
   var DPR = Math.min(window.devicePixelRatio || 1, 2);
   var FONT_STACK = '600 64px "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif';
-  var state = { files: [], pdfDoc: null, totalPages: 0, stamp: null, viewScale: 1, token: 0, busy: false };
+  var PRESET = [
+    ['#c2472f', '朱红'], ['#1b2232', '墨黑'], ['#7f8899', '灰'], ['#217a54', '绿']
+  ];
+  var seq = 0;
+  function newMark(over) {
+    var m = {
+      id: ++seq, text: '仅限招投标使用', fontSize: 48, opacity: 18, angle: -30,
+      color: '#c2472f', layout: 'tile', gap: 56, open: false, stamp: null
+    };
+    if (over) for (var k in over) m[k] = over[k];
+    return m;
+  }
+  var state = {
+    file: null, pdfDoc: null, totalPages: 0,
+    marks: [newMark({ open: true })],
+    viewScale: 1, token: 0, busy: false
+  };
+  function byId(id) {
+    for (var i = 0; i < state.marks.length; i++) if (state.marks[i].id === id) return state.marks[i];
+    return null;
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
 
   /* ---------- 主题 ---------- */
   $('#themeBtn').addEventListener('click', function () {
@@ -371,10 +333,10 @@ body.dragging::after {
   });
 
   /* ---------- 水印图案：canvas 渲染中文 → PNG（pdf-lib 标准字体不支持中文） ---------- */
-  function buildStamp() {
-    var text = $('#wmText').value.trim() || '仅限招投标使用';
-    var color = $('#colorCustom').value;
-    var angle = +$('#angle').value;
+  function buildStamp(m) {
+    var text = m.text.trim() || '仅限招投标使用';
+    var color = m.color;
+    var angle = m.angle;
 
     var measure = document.createElement('canvas').getContext('2d');
     measure.font = FONT_STACK;
@@ -400,15 +362,75 @@ body.dragging::after {
 
     var url = c.toDataURL('image/png');
     var img = new Image();
-    state.stamp = { w: cw, h: ch, base64: url.split(',')[1], img: img, key: text + '|' + color + '|' + angle };
-    img.onload = drawWatermark;
+    var stamp = { w: cw, h: ch, base64: url.split(',')[1], img: img, ready: false };
+    m.stamp = stamp;
+    img.onload = function () { stamp.ready = true; drawWatermark(); };
     img.src = url;
+  }
+
+  /* ---------- 水印列表渲染 ---------- */
+  function swatchesHTML(color) {
+    var h = '';
+    PRESET.forEach(function (p) {
+      h += '<button class="swatch' + (p[0].toLowerCase() === color.toLowerCase() ? ' on' : '') +
+        '" type="button" data-color="' + p[0] + '" style="background:' + p[0] +
+        '" title="' + p[1] + '" aria-label="' + p[1] + '"></button>';
+    });
+    return h;
+  }
+  function renderList() {
+    var html = state.marks.map(function (m, i) {
+      var open = m.open;
+      var tile = m.layout === 'tile';
+      return '<div class="wm-card' + (open ? ' open' : '') + '" data-id="' + m.id + '">' +
+        '<div class="wm-head" data-act="toggle">' +
+          '<span class="wm-seq">' + (i + 1) + '</span>' +
+          '<span class="wm-dot" style="background:' + esc(m.color) + '"></span>' +
+          '<span class="wm-title">' + esc(m.text || '仅限招投标使用') + '</span>' +
+          '<span class="wm-meta">' + m.fontSize + 'pt · ' + m.angle + '°</span>' +
+          '<button class="wm-del" data-act="del" type="button" title="删除" aria-label="删除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+          '<svg class="wm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
+        '</div>' +
+        '<div class="wm-body"' + (open ? '' : ' hidden') + '>' +
+          '<div class="field">' +
+            '<label>水印文字 <b class="wm-charcount">' + m.text.length + ' 字</b></label>' +
+            '<input class="text-input wm-text" type="text" data-k="text" maxlength="60" value="' + esc(m.text) + '" placeholder="输入水印文字" autocomplete="off" spellcheck="false">' +
+          '</div>' +
+          '<div class="row2">' +
+            '<div class="field"><label>字号 <b><span class="wm-fs-val">' + m.fontSize + '</span> pt</b></label>' +
+              '<input class="wm-fs" type="range" data-k="fontSize" min="12" max="120" step="1" value="' + m.fontSize + '"></div>' +
+            '<div class="field"><label>透明度 <b><span class="wm-op-val">' + m.opacity + '</span>%</b></label>' +
+              '<input class="wm-op" type="range" data-k="opacity" min="5" max="100" step="1" value="' + m.opacity + '"></div>' +
+          '</div>' +
+          '<div class="row2">' +
+            '<div class="field"><label>倾斜角度 <b><span class="wm-angle-val">' + m.angle + '</span>°</b></label>' +
+              '<input class="wm-angle" type="range" data-k="angle" min="-90" max="90" step="1" value="' + m.angle + '"></div>' +
+            '<div class="field"><label>颜色</label>' +
+              '<div class="colors wm-colors">' + swatchesHTML(m.color) +
+              '<input class="color-custom wm-color" type="color" data-k="color" value="' + esc(m.color) + '" title="自定义颜色" aria-label="自定义颜色">' +
+              '</div></div>' +
+          '</div>' +
+          '<div class="field">' +
+            '<label>排布方式</label>' +
+            '<div class="seg wm-layout" data-k="layout">' +
+              '<button type="button" class="' + (tile ? 'on' : '') + '" data-v="tile">平铺整页</button>' +
+              '<button type="button" class="' + (tile ? '' : 'on') + '" data-v="center">居中一条</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="field wm-gap-field"' + (tile ? '' : ' hidden') + '>' +
+            '<label>平铺间距 <b><span class="wm-gap-val">' + m.gap + '</span> pt</b></label>' +
+            '<input class="wm-gap" type="range" data-k="gap" min="-120" max="200" step="2" value="' + m.gap + '">' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    $('#wmList').innerHTML = html;
+    $('#addWm').disabled = state.marks.length >= 8;
+    updateFade();
   }
 
   /* ---------- 预览绘制 ---------- */
   function drawWatermark() {
-    var s = state.stamp;
-    if (!s || !s.img.complete || !s.img.naturalWidth) return;
     var base = $('#pdfCanvas'), target = $('#wmCanvas');
     if (!base.width || !base.height) return;
     target.width = base.width; target.height = base.height;
@@ -418,22 +440,28 @@ body.dragging::after {
     var ctx = target.getContext('2d');
     ctx.clearRect(0, 0, target.width, target.height);
     var scale = state.viewScale;                 // canvas 像素 / PDF 点
-    var f = +$('#fontSize').value / BASE_FS;
-    var iw = s.w * f * scale, ih = s.h * f * scale;
-    if (iw < 1 || ih < 1) return;
-    ctx.globalAlpha = +$('#opacity').value / 100;
 
-    if ($('#layoutSeg .on').dataset.v === 'tile') {
-      var gap = +$('#gap').value * scale;
-      var stepX = iw + gap, stepY = ih + gap;
-      var sx = ((target.width % stepX) - stepX) / 2;
-      var sy = ((target.height % stepY) - stepY) / 2;
-      for (var x = sx; x < target.width; x += stepX) {
-        for (var y = sy; y < target.height; y += stepY) ctx.drawImage(s.img, x, y, iw, ih);
+    state.marks.forEach(function (m) {
+      var s = m.stamp;
+      if (!s || !s.ready || !s.img.naturalWidth) return;
+      var f = m.fontSize / BASE_FS;
+      var iw = s.w * f * scale, ih = s.h * f * scale;
+      if (iw < 1 || ih < 1) return;
+      ctx.globalAlpha = m.opacity / 100;
+
+      if (m.layout === 'tile') {
+        // 负间距让文字叠加；步长下限保证仍有多个位置且不死循环
+        var gap = m.gap * scale;
+        var stepX = Math.max(iw + gap, 6), stepY = Math.max(ih + gap, 6);
+        var sx = ((target.width % stepX) - stepX) / 2;
+        var sy = ((target.height % stepY) - stepY) / 2;
+        for (var x = sx; x < target.width; x += stepX) {
+          for (var y = sy; y < target.height; y += stepY) ctx.drawImage(s.img, x, y, iw, ih);
+        }
+      } else {
+        ctx.drawImage(s.img, (target.width - iw) / 2, (target.height - ih) / 2, iw, ih);
       }
-    } else {
-      ctx.drawImage(s.img, (target.width - iw) / 2, (target.height - ih) / 2, iw, ih);
-    }
+    });
     ctx.globalAlpha = 1;
   }
 
@@ -485,48 +513,143 @@ body.dragging::after {
   }
 
   var previewTimer = null;
-  function schedulePreview(needStamp) {
-    if (needStamp) buildStamp();
+  function schedulePreview() {
     clearTimeout(previewTimer);
     previewTimer = setTimeout(drawWatermark, 60);
   }
 
-  /* ---------- 控件绑定 ---------- */
-  function syncLabels() {
-    $('#fontSizeVal').textContent = $('#fontSize').value;
-    $('#opacityVal').textContent = $('#opacity').value;
-    $('#angleVal').textContent = $('#angle').value;
-    $('#gapVal').textContent = $('#gap').value;
-    $('#charCount').textContent = $('#wmText').value.length + ' 字';
-    $('#gapField').style.display = $('#layoutSeg .on').dataset.v === 'tile' ? '' : 'none';
+  /* ---------- 滚动区：上下渐隐 + 拖动滚动 ---------- */
+  function updateFade() {
+    var el = $('#wmScroll');
+    if (!el) return;
+    var canScroll = el.scrollHeight > el.clientHeight + 2;
+    var atTop = el.scrollTop <= 2;
+    var atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
+    el.classList.toggle('fade-top', canScroll && !atTop);
+    el.classList.toggle('fade-bottom', canScroll && !atBottom);
   }
-  ['fontSize', 'opacity', 'gap'].forEach(function (id) {
-    $('#' + id).addEventListener('input', function () { syncLabels(); schedulePreview(false); });
-  });
-  // 角度改变需要重新旋转并生成水印图案，预览与导出共用同一 PNG
-  $('#angle').addEventListener('input', function () { syncLabels(); schedulePreview(true); });
-  $('#wmText').addEventListener('input', function () { syncLabels(); schedulePreview(true); });
-  $('#colors').addEventListener('click', function (e) {
-    var sw = e.target.closest('.swatch');
-    if (!sw) return;
-    $('#colorCustom').value = sw.dataset.color;
-    Array.prototype.forEach.call($('#colors').querySelectorAll('.swatch'), function (b) { b.classList.toggle('on', b === sw); });
-    buildStamp();
-  });
-  $('#colorCustom').addEventListener('input', function () {
-    Array.prototype.forEach.call($('#colors').querySelectorAll('.swatch'), function (b) { b.classList.remove('on'); });
-    buildStamp();
-  });
-  $('#layoutSeg').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
-    syncLabels(); schedulePreview(false);
+  (function bindDragScroll() {
+    var el = $('#wmScroll');
+    var dragging = false, moved = false, suppressClick = false, startY = 0, startTop = 0;
+    el.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      // 标题栏（含删除/收起按钮）不参与拖动滚动，否则 setPointerCapture 会吞掉 click 导致无法收起
+      if (e.target.closest('input, button, .seg, .wm-head')) return;
+      dragging = true; moved = false;
+      startY = e.clientY; startTop = el.scrollTop;
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var dy = e.clientY - startY;
+      if (Math.abs(dy) > 4) { moved = true; el.classList.add('grabbing'); }
+      if (moved) el.scrollTop = startTop - dy;
+    });
+    function end() {
+      if (!dragging) return;
+      dragging = false;
+      el.classList.remove('grabbing');
+      suppressClick = moved;
+    }
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('click', function (e) {
+      if (suppressClick) { suppressClick = false; e.stopPropagation(); e.preventDefault(); }
+    }, true);
+  })();
+
+  /* ---------- 控件绑定 ---------- */
+  // 列表内输入统一委托：字号/透明度/间距只重绘，文字/颜色/角度需重建图案
+  $('#wmList').addEventListener('input', function (e) {
+    var el = e.target, k = el.dataset.k;
+    if (!k) return;
+    var card = el.closest('.wm-card');
+    var m = byId(+card.dataset.id);
+    if (!m) return;
+    var needStamp = false;
+    if (k === 'text') {
+      m.text = el.value;
+      card.querySelector('.wm-title').textContent = el.value || '仅限招投标使用';
+      card.querySelector('.wm-charcount').textContent = el.value.length + ' 字';
+      needStamp = true;
+    } else if (k === 'fontSize') {
+      m.fontSize = +el.value;
+      card.querySelector('.wm-fs-val').textContent = el.value;
+      card.querySelector('.wm-meta').textContent = m.fontSize + 'pt · ' + m.angle + '°';
+    } else if (k === 'opacity') {
+      m.opacity = +el.value;
+      card.querySelector('.wm-op-val').textContent = el.value;
+    } else if (k === 'angle') {
+      m.angle = +el.value;
+      card.querySelector('.wm-angle-val').textContent = el.value;
+      card.querySelector('.wm-meta').textContent = m.fontSize + 'pt · ' + m.angle + '°';
+      needStamp = true;
+    } else if (k === 'color') {
+      m.color = el.value;
+      card.querySelector('.wm-dot').style.background = el.value;
+      Array.prototype.forEach.call(card.querySelectorAll('.swatch'), function (b) { b.classList.remove('on'); });
+      needStamp = true;
+    } else if (k === 'gap') {
+      m.gap = +el.value;
+      card.querySelector('.wm-gap-val').textContent = el.value;
+    }
+    if (needStamp) buildStamp(m);
+    schedulePreview();
   });
 
-  /* ---------- 文件载入 ---------- */
+  $('#wmList').addEventListener('click', function (e) {
+    var card = e.target.closest('.wm-card');
+    if (!card) return;
+    var m = byId(+card.dataset.id);
+    if (!m) return;
+    var sw = e.target.closest('.swatch');
+    if (sw) {
+      m.color = sw.dataset.color;
+      card.querySelector('.wm-color').value = m.color;
+      card.querySelector('.wm-dot').style.background = m.color;
+      Array.prototype.forEach.call(card.querySelectorAll('.swatch'), function (b) { b.classList.toggle('on', b === sw); });
+      buildStamp(m); schedulePreview(); return;
+    }
+    var lay = e.target.closest('.wm-layout');
+    if (lay) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      m.layout = b.dataset.v;
+      Array.prototype.forEach.call(lay.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
+      card.querySelector('.wm-gap-field').hidden = m.layout !== 'tile';
+      schedulePreview(); return;
+    }
+    var actEl = e.target.closest('[data-act]');
+    if (!actEl) return;
+    if (actEl.dataset.act === 'del') {
+      if (state.marks.length <= 1) return;          // 至少保留一条
+      state.marks = state.marks.filter(function (x) { return x.id !== m.id; });
+      renderList(); schedulePreview();
+    } else if (actEl.dataset.act === 'toggle') {
+      m.open = !m.open;                              // 每条独立展开，可同时展开多条
+      renderList();
+    }
+  });
+
+  $('#addWm').addEventListener('click', function () {
+    if (state.marks.length >= 8) return;
+    var m = newMark({ open: true });
+    state.marks.push(m);
+    renderList();
+    buildStamp(m);
+    var inp = $('#wmList .wm-card[data-id="' + m.id + '"] .wm-text');
+    if (inp) inp.focus();
+    var sc = $('#wmScroll');
+    if (sc) sc.scrollTop = sc.scrollHeight;
+    schedulePreview();
+  });
+
+  $('#wmScroll').addEventListener('scroll', updateFade);
+
+  /* ---------- 文件载入（单次一个 PDF） ---------- */
   $('#pickBtn').addEventListener('click', function () { $('#fileInput').click(); });
   $('#fileInput').addEventListener('change', function () {
-    if (this.files.length) loadFiles(this.files);
+    if (this.files.length) loadFile(this.files[0]);
     this.value = '';
   });
 
@@ -537,26 +660,21 @@ body.dragging::after {
   window.addEventListener('drop', function (e) {
     e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging');
     var list = Array.prototype.filter.call(e.dataTransfer.files, function (f) { return /\.pdf$/i.test(f.name) || f.type === 'application/pdf'; });
-    if (list.length) loadFiles(list);
+    if (list.length) loadFile(list[0]);
   });
 
-  async function loadFiles(list) {
-    state.files = Array.prototype.slice.call(list);
-    var first = state.files[0];
+  async function loadFile(file) {
+    state.file = file;
     try {
-      var buf = await first.arrayBuffer();
+      var buf = await file.arrayBuffer();
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
       state.pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
       state.totalPages = state.pdfDoc.numPages;
       $('#stageHint').hidden = true;
       $('#stampBtn').disabled = false;
-      $('#fileChip').classList.add('on');
-      $('#fileChipText').innerHTML = (state.files.length > 1 ? state.files.length + ' 个文件 · ' : '') + '<b></b>';
-      $('#fileChipText b').textContent = first.name;
-      $('#pageInfo').textContent = '第 1 / ' + state.totalPages + ' 页';
       renderFirstPage();
     } catch (e) {
-      state.pdfDoc = null; state.totalPages = 0;
+      state.pdfDoc = null; state.totalPages = 0; state.file = null;
       $('#stageHint').innerHTML = '<b>无法打开这个 PDF</b>' + (e && e.message ? e.message : '请确认文件未加密或损坏');
       $('#stageHint').hidden = false;
       $('#stampBtn').disabled = true;
@@ -571,66 +689,67 @@ body.dragging::after {
   }
 
   async function stampOne(file) {
-    var s = state.stamp;
     var src = new Uint8Array(await file.arrayBuffer());
     var pdf = await PDFLib.PDFDocument.load(src);
-    var bin = atob(s.base64), bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    var img = await pdf.embedPng(bytes);
 
-    var f = +$('#fontSize').value / BASE_FS;
-    var iw = s.w * f, ih = s.h * f;
-    var opacity = +$('#opacity').value / 100;
-    var tile = $('#layoutSeg .on').dataset.v === 'tile';
-    var gap = +$('#gap').value;
+    // 每条水印：解码 PNG → 嵌入 PDF → 记录绘制参数（含各自的排布与间距）
+    var layers = [];
+    for (var i = 0; i < state.marks.length; i++) {
+      var m = state.marks[i], s = m.stamp;
+      if (!s || !s.base64) continue;
+      var bin = atob(s.base64), bytes = new Uint8Array(bin.length);
+      for (var j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+      var img = await pdf.embedPng(bytes);
+      var f = m.fontSize / BASE_FS;
+      layers.push({
+        img: img,
+        iw: s.w * f, ih: s.h * f,
+        opacity: m.opacity / 100,
+        layout: m.layout, gap: m.gap
+      });
+    }
 
     pdf.getPages().forEach(function (page) {
       var pw = page.getWidth(), ph = page.getHeight();
-      if (tile) {
-        var stepX = iw + gap, stepY = ih + gap;
-        var sx = ((pw % stepX) - stepX) / 2, sy = ((ph % stepY) - stepY) / 2;
-        for (var x = sx; x < pw; x += stepX) {
-          for (var y = sy; y < ph; y += stepY) {
-            page.drawImage(img, { x: x, y: y, width: iw, height: ih, opacity: opacity });
+      layers.forEach(function (L) {
+        var iw = L.iw, ih = L.ih;
+        if (L.layout === 'tile') {
+          var stepX = Math.max(iw + L.gap, 4), stepY = Math.max(ih + L.gap, 4);
+          var sx = ((pw % stepX) - stepX) / 2, sy = ((ph % stepY) - stepY) / 2;
+          for (var x = sx; x < pw; x += stepX) {
+            for (var y = sy; y < ph; y += stepY) {
+              page.drawImage(L.img, { x: x, y: y, width: iw, height: ih, opacity: L.opacity });
+            }
           }
+        } else {
+          page.drawImage(L.img, { x: (pw - iw) / 2, y: (ph - ih) / 2, width: iw, height: ih, opacity: L.opacity });
         }
-      } else {
-        page.drawImage(img, { x: (pw - iw) / 2, y: (ph - ih) / 2, width: iw, height: ih, opacity: opacity });
-      }
+      });
     });
     return pdf.save({ useObjectStreams: true });
   }
 
   $('#stampBtn').addEventListener('click', async function () {
-    if (state.busy || !state.files.length || !state.stamp) return;
+    if (state.busy || !state.file || !state.marks.length) return;
     state.busy = true;
     this.disabled = true;
-    var btnText = $('#stampBtnText'), original = btnText.textContent;
-    var ok = 0, failed = [];
+    var btn = this, original = btn.title;
+    btn.title = '处理中…';
     try {
-      for (var i = 0; i < state.files.length; i++) {
-        btnText.textContent = '处理中 ' + (i + 1) + '/' + state.files.length;
-        try {
-          var data = await stampOne(state.files[i]);
-          var url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
-          var a = document.createElement('a');
-          a.href = url; a.download = outName(state.files[i].name);
-          document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(function (u) { URL.revokeObjectURL(u); }, 30000, url);
-          ok++;
-        } catch (e) {
-          failed.push(state.files[i].name);
-          console.error('加水印失败', e);
-        }
-      }
-      btnText.textContent = ok ? '已下载 ' + ok + ' 个' : '处理失败';
-      $('#footnote').textContent = failed.length
-        ? '失败：' + failed.join('、') + '（文件可能加密或损坏）'
-        : '已处理 ' + ok + ' 个文件，原文件未改动。';
+      var data = await stampOne(state.file);
+      var url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
+      var a = document.createElement('a');
+      a.href = url; a.download = outName(state.file.name);
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function (u) { URL.revokeObjectURL(u); }, 30000, url);
+      btn.title = '已下载';
+    } catch (e) {
+      btn.title = '处理失败';
+      console.error('加水印失败', e);
     } finally {
       state.busy = false;
-      this.disabled = false;
-      setTimeout(function () { btnText.textContent = original; }, 2200);
+      btn.disabled = false;
+      setTimeout(function () { btn.title = original; }, 2200);
     }
   });
 
@@ -639,13 +758,15 @@ body.dragging::after {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
       if (state.pdfDoc) renderFirstPage(); else drawBlankPage();
+      updateFade();
     }, 150);
   });
 
   /* ---------- 启动 ---------- */
-  syncLabels();
-  buildStamp();
+  renderList();
+  state.marks.forEach(buildStamp);
   drawBlankPage();
+  updateFade();
 })();
 </script>
 </body>
