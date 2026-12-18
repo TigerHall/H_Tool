@@ -114,13 +114,27 @@
   :root[data-theme="dark"] .theme-btn .i-moon { display: block; }
 
   .board {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col-min)), 1fr));
-    column-gap: var(--gap-x);
-    row-gap: var(--gap-y);
-    justify-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 26px;
     width: 100%;
     max-width: var(--board-max);
+  }
+  .group { width: 100%; }
+  .group-title {
+    margin: 0 0 13px;
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    color: var(--muted);
+  }
+  .group-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col-min)), 132px));
+    column-gap: var(--gap-x);
+    row-gap: var(--gap-y);
+    justify-content: center;
   }
 
   /* 排序模式 */
@@ -293,15 +307,8 @@
       <path d="M2.5 12.5c2.4 0 2.4-1.6 4.8-1.6s2.4 1.6 4.7 1.6 2.4-1.6 4.7-1.6 2.4 1.6 4.8 1.6" opacity=".72"/>
       <path d="M2.5 17c2.4 0 2.4-1.6 4.8-1.6S9.7 17 12 17s2.4-1.6 4.7-1.6S19.1 17 21.5 17" opacity=".45"/>
     </symbol>
-    <symbol id="i-shot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 8V4.5A1.5 1.5 0 0 1 4.5 3H8M16 3h3.5A1.5 1.5 0 0 1 21 4.5V8M21 16v3.5a1.5 1.5 0 0 1-1.5 1.5H16M8 21H4.5A1.5 1.5 0 0 1 3 19.5V16"/>
-      <rect x="7.5" y="8.5" width="9" height="7" rx="1.2"/>
-    </symbol>
     <symbol id="i-smile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="9"/><path d="M8.2 14.2a4.6 4.6 0 0 0 7.6 0"/><path d="M9 9.4h.01M15 9.4h.01" stroke-width="2.2"/>
-    </symbol>
-    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M4 20h16"/><path d="M7 20v-6M12 20V8M17 20V4.5"/>
     </symbol>
     <symbol id="i-stamp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13l7-4"/><path d="M9 17l7-4"/>
@@ -324,45 +331,41 @@
   </header>
 
   <nav class="board" aria-label="工具">
-    <a class="tile t-green" data-id="pdf-print" draggable="false" style="--i:0" href="page/PDF批量打印.html">
-      <span class="app"><svg><use href="#i-printer"/></svg></span>
-      <span class="name">PDF 批量打印</span>
-    </a>
+    <section class="group" data-group="pdf">
+      <h2 class="group-title">PDF 工具</h2>
+      <div class="group-grid">
+        <a class="tile t-green" data-id="pdf-print" draggable="false" target="_blank" rel="noopener" style="--i:0" href="page/PDF批量打印.html">
+          <span class="app"><svg><use href="#i-printer"/></svg></span>
+          <span class="name">PDF 批量打印</span>
+        </a>
+        <a class="tile t-brick" data-id="pdf-book" draggable="false" target="_blank" rel="noopener" style="--i:1" href="page/pdfbook.html">
+          <span class="app"><svg><use href="#i-book"/></svg></span>
+          <span class="name">PDF 工具箱</span>
+        </a>
+        <a class="tile t-rose" data-id="pdf-watermark" draggable="false" target="_blank" rel="noopener" style="--i:2" href="page/PDF文字水印.html">
+          <span class="app"><svg><use href="#i-stamp"/></svg></span>
+          <span class="name">PDF 文字水印</span>
+        </a>
+      </div>
+    </section>
 
-    <a class="tile t-brick" data-id="pdf-book" draggable="false" style="--i:1" href="page/pdfbook.html">
-      <span class="app"><svg><use href="#i-book"/></svg></span>
-      <span class="name">PDF 工具箱</span>
-    </a>
-
-    <a class="tile t-blue" data-id="dji-gps" draggable="false" style="--i:2" href="大疆无人机GPS等信息查看器/index.html">
-      <span class="app"><svg><use href="#i-drone"/></svg></span>
-      <span class="name">无人机 GPS</span>
-    </a>
-
-    <a class="tile t-teal" data-id="adcp" draggable="false" style="--i:3" href="page/adcp.html">
-      <span class="app"><svg><use href="#i-wave"/></svg></span>
-      <span class="name">水文 ADCP</span>
-    </a>
-
-    <a class="tile t-amber" data-id="edge-shot" draggable="false" style="--i:4" href="小技巧/edge-screenshot-guide.html">
-      <span class="app"><svg><use href="#i-shot"/></svg></span>
-      <span class="name">Edge 截图</span>
-    </a>
-
-    <a class="tile t-plum" data-id="favicon" draggable="false" style="--i:5" href="page/emoji-favicon-test.html">
-      <span class="app"><svg><use href="#i-smile"/></svg></span>
-      <span class="name">Favicon 测试</span>
-    </a>
-
-    <a class="tile t-slate" data-id="pipeline" draggable="false" style="--i:6" href="page/PDF打印工具箱-输出管线选型评估.html">
-      <span class="app"><svg><use href="#i-chart"/></svg></span>
-      <span class="name">输出管线评估</span>
-    </a>
-
-    <a class="tile t-rose" data-id="pdf-watermark" draggable="false" style="--i:7" href="page/PDF文字水印.html">
-      <span class="app"><svg><use href="#i-stamp"/></svg></span>
-      <span class="name">PDF 文字水印</span>
-    </a>
+    <section class="group" data-group="other">
+      <h2 class="group-title">其他工具</h2>
+      <div class="group-grid">
+        <a class="tile t-blue" data-id="dji-gps" draggable="false" target="_blank" rel="noopener" style="--i:3" href="大疆无人机GPS等信息查看器/index.html">
+          <span class="app"><svg><use href="#i-drone"/></svg></span>
+          <span class="name">无人机 GPS</span>
+        </a>
+        <a class="tile t-teal" data-id="adcp" draggable="false" target="_blank" rel="noopener" style="--i:4" href="page/adcp.html">
+          <span class="app"><svg><use href="#i-wave"/></svg></span>
+          <span class="name">水文 ADCP</span>
+        </a>
+        <a class="tile t-plum" data-id="favicon" draggable="false" target="_blank" rel="noopener" style="--i:5" href="page/emoji-favicon-test.html">
+          <span class="app"><svg><use href="#i-smile"/></svg></span>
+          <span class="name">Favicon 测试</span>
+        </a>
+      </div>
+    </section>
   </nav>
 
 <script>
@@ -402,17 +405,34 @@
       tiles().forEach(function (t, i) { t.style.setProperty('--i', i); });
     }
     function currentOrder() { return tiles().map(function (t) { return t.dataset.id; }); }
+    // 分组只是默认排版，用户可跨组拖动；归属随顺序一起持久化
     function persistOrder() {
-      try { localStorage.setItem(ORDER_KEY, JSON.stringify(currentOrder())); } catch (e) {}
+      var groups = {};
+      tiles().forEach(function (t) {
+        var g = t.closest('.group');
+        groups[t.dataset.id] = g ? g.dataset.group : '';
+      });
+      try { localStorage.setItem(ORDER_KEY, JSON.stringify({ order: currentOrder(), groups: groups })); } catch (e) {}
     }
-    function applyOrder(list) {
+    var homeGrid = {};
+    tiles().forEach(function (t) { homeGrid[t.dataset.id] = t.parentNode; });
+    function applyOrder(saved) {
+      var order = Array.isArray(saved) ? saved : (saved && saved.order) || [];
+      var savedGroups = (saved && !Array.isArray(saved) && saved.groups) || null;
+      var gridByName = {};
+      board.querySelectorAll('.group').forEach(function (g) {
+        var grid = g.querySelector('.group-grid');
+        if (grid) gridByName[g.dataset.group] = grid;
+      });
+      var home = {};
+      tiles().forEach(function (t) {
+        var id = t.dataset.id;
+        home[id] = (savedGroups && gridByName[savedGroups[id]]) || homeGrid[id];
+      });
       var map = {}, seen = {};
       tiles().forEach(function (t) { map[t.dataset.id] = t; });
-      (list || []).forEach(function (id) {
-        if (map[id] && !seen[id]) { seen[id] = 1; board.appendChild(map[id]); }
-      });
-      defaultOrder.forEach(function (id) {
-        if (!seen[id] && map[id]) { seen[id] = 1; board.appendChild(map[id]); }
+      order.concat(defaultOrder).forEach(function (id) {
+        if (map[id] && !seen[id] && home[id]) { seen[id] = 1; home[id].appendChild(map[id]); }
       });
       reindex();
     }
@@ -420,7 +440,7 @@
     // 首次加载：按本机保存的顺序摆放
     try {
       var stored = JSON.parse(localStorage.getItem(ORDER_KEY) || 'null');
-      if (Array.isArray(stored) && stored.length) applyOrder(stored);
+      if (Array.isArray(stored) ? stored.length : (stored && stored.order && stored.order.length)) applyOrder(stored);
     } catch (e) {}
 
     function snapshot() {
@@ -576,7 +596,7 @@
       if (d.started && d.drop) {
         var prev = snapshot();
         var ref = d.drop.before ? d.drop.target : d.drop.target.nextElementSibling;
-        board.insertBefore(d.tile, ref);
+        d.drop.target.parentNode.insertBefore(d.tile, ref);
         flip(prev);
         persistOrder();
       }

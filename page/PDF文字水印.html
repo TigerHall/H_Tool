@@ -146,8 +146,9 @@ h1 { font-size: 1.0625rem; font-weight: 700; letter-spacing: -.01em; margin: 0; 
   position: relative; display: grid; place-items: center;
   max-width: 100%; max-height: 100%;
 }
-.paper canvas { display: block; max-width: 100%; max-height: 100%; box-shadow: var(--sh-2); background: #fff; }
-#wmCanvas { position: absolute; inset: 0; margin: auto; pointer-events: none; }
+.paper canvas { display: block; max-width: 100%; max-height: 100%; }
+#pdfCanvas { background: #fff; box-shadow: var(--sh-2); }
+#wmCanvas { position: absolute; inset: 0; margin: auto; pointer-events: none; background: transparent; }
 .stage-hint {
   position: absolute; z-index: 2; text-align: center; pointer-events: none;
   color: var(--ink-3); font-size: .8125rem;
@@ -499,9 +500,11 @@ body.dragging::after {
     $('#charCount').textContent = $('#wmText').value.length + ' 字';
     $('#gapField').style.display = $('#layoutSeg .on').dataset.v === 'tile' ? '' : 'none';
   }
-  ['fontSize', 'opacity', 'angle', 'gap'].forEach(function (id) {
+  ['fontSize', 'opacity', 'gap'].forEach(function (id) {
     $('#' + id).addEventListener('input', function () { syncLabels(); schedulePreview(false); });
   });
+  // 角度改变需要重新旋转并生成水印图案，预览与导出共用同一 PNG
+  $('#angle').addEventListener('input', function () { syncLabels(); schedulePreview(true); });
   $('#wmText').addEventListener('input', function () { syncLabels(); schedulePreview(true); });
   $('#colors').addEventListener('click', function (e) {
     var sw = e.target.closest('.swatch');
