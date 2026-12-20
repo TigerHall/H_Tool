@@ -516,6 +516,8 @@
   .add-form { display: none; margin-bottom: 20px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-overlay); background: color-mix(in srgb, var(--bg) 60%, transparent); }
   .add-form.open { display: block; animation: sheet-in .2s cubic-bezier(.2, .8, .2, 1) both; }
   .add-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; }
+  /* 编辑应用浮层不套卡片：名称 / 网址两行 + 保存按钮直接落在浮层里 */
+  .edit-form { margin-bottom: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
   .edit-form .add-grid { grid-template-columns: 1fr; gap: 10px; }
   .edit-form input[readonly] { opacity: .55; cursor: not-allowed; background: transparent; }
   .edit-form .add-foot { margin-top: 12px; }
