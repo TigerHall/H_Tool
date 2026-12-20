@@ -10,7 +10,6 @@
 <link rel="apple-touch-icon" href="assets/favicon.png" />
 <style>
   :root {
-    --ico: 96px;
     --col-min: 104px;
     --col-max: 120px;
     --gap-x: 30px;
@@ -32,7 +31,6 @@
     --glass: .74;
     --glass-hi: .30;
     --glass-edge: .55;
-    --shadow: 0 10px 26px -10px rgba(0, 0, 0, .24), 0 2px 6px -1px rgba(0, 0, 0, .10);
     /* Fluent 圆角：浮层 10px / 卡片与控件 8px / 小控件 6px；Acrylic 亚克力材质（浮层/菜单/对话框） */
     --r-overlay: 10px;
     --r-ctrl: 8px;
@@ -55,7 +53,6 @@
     --glass: .62;
     --glass-hi: .14;
     --glass-edge: .22;
-    --shadow: 0 12px 30px -10px rgba(0, 0, 0, .6), 0 2px 6px -1px rgba(0, 0, 0, .4);
     --acrylic: rgba(28, 32, 34, .74);
     --acrylic-stroke: rgba(255, 255, 255, .085);
     --acrylic-hi: rgba(255, 255, 255, .08);
@@ -264,7 +261,6 @@
   }
   .group.ghost .group-title-input { display: none; }
   .group.ghost .group-title { display: block; }
-  .group.ghost .tile { animation: none; }
   .dropbar {
     position: fixed;
     z-index: 90;
@@ -287,8 +283,6 @@
     text-decoration: none;
     user-select: none;
     touch-action: manipulation;
-    animation: tile-in .38s cubic-bezier(.2, .8, .2, 1) backwards;
-    animation-delay: calc(var(--i) * 42ms + 60ms);
   }
   .app {
     position: relative;
@@ -435,10 +429,6 @@
   .tile:active .app { transform: scale(.96); transition-duration: .09s; }
   .tile:focus-visible { outline: none; }
   .tile:focus-visible .app { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
-  @keyframes tile-in {
-    from { opacity: 0; transform: scale(.94) translateY(6px); }
-    to   { opacity: 1; transform: none; }
-  }
   /* 空白磁贴：展示态什么都不显示（保留占位）；仅调整态显示为同款空玻璃方块，无图标无名字 */
   .tile.blank { visibility: hidden; cursor: default; }
   body.layout-edit .tile.blank { visibility: visible; }
@@ -530,22 +520,6 @@
   }
   .fld input[type=text]:focus { outline: 2px solid var(--accent-ink); outline-offset: 0; border-color: transparent; }
   .add-foot { display: flex; align-items: flex-end; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
-  .upload {
-    display: inline-flex; align-items: center; gap: 8px;
-    height: 38px; padding: 0 12px 0 6px;
-    border: 1px dashed var(--line); border-radius: var(--r-ctrl-sm);
-    cursor: pointer; color: var(--muted); font-size: .76rem;
-    transition: border-color .15s, color .15s;
-  }
-  .upload:hover { border-color: var(--accent-ink); color: var(--accent-ink); }
-  .upload input { display: none; }
-  .upload .thumb {
-    display: grid; place-items: center;
-    width: 26px; height: 26px; border-radius: 4px;
-    background: var(--chrome); overflow: hidden;
-  }
-  .upload .thumb img { width: 100%; height: 100%; object-fit: cover; }
-  .upload .thumb svg { width: 15px; height: 15px; }
   .add-submit {
     height: 38px; padding: 0 20px; border: 0; border-radius: var(--r-ctrl-sm);
     background: var(--accent); color: var(--accent-on); font: 600 .8rem/1 inherit; cursor: pointer;
@@ -569,12 +543,6 @@
   }
   .app-list.fade-top { --fade-t: 48px; }
   .app-list.fade-bottom { --fade-b: 48px; }
-  .app-sec-title {
-    margin: 16px 0 6px; padding-bottom: 5px;
-    border-bottom: 1px solid var(--line);
-    font-size: .7rem; font-weight: 600; color: var(--muted);
-  }
-  .app-sec-title:first-child { margin-top: 0; }
   .ap {
     display: flex; align-items: center; gap: 11px;
     padding: 9px 6px; border-bottom: 1px solid var(--line);
@@ -613,7 +581,6 @@
   .row-act.add:hover { background: var(--chrome); }
   .row-act:disabled { opacity: .35; cursor: default; }
   .row-act:disabled:hover { background: transparent; color: var(--muted); }
-  .sheet-empty { padding: 28px; text-align: center; font-size: .78rem; color: var(--muted); }
 
   /* ---------- 设置浮层：一行工具栏 + 应用列表 ---------- */
   .set-sheet { width: min(100%, 560px); padding: 18px 20px 24px; user-select: none; -webkit-user-select: none; }
@@ -634,9 +601,7 @@
     border-bottom: 1px solid var(--line);
   }
   .set-row:last-child { border-bottom: 0; }
-  .set-row.bare { padding: 8px 12px 8px 10px; }
   .set-k { flex: 1; min-width: 0; font-size: .82rem; font-weight: 500; color: var(--ink); }
-  .set-v { flex: none; min-width: 34px; text-align: right; font-size: .74rem; color: var(--muted); font-variant-numeric: tabular-nums; }
   .set-hint { margin: -3px 2px 10px; font-size: .68rem; line-height: 1.5; color: var(--muted); }
 
   /* 一行外观工具栏：深浅开关 · 主题色(popover) · 壁纸开关 · 纹理(popover) · 下载 */
@@ -644,12 +609,6 @@
   .bar-row {
     display: flex; align-items: center; justify-content: center;
     gap: 14px; padding: 8px 10px; min-height: 46px; flex-wrap: wrap;
-  }
-  @media (max-width: 540px) {
-    .bar-row { gap: 8px 10px; }
-    .bar-sep { display: none; }
-    .seg.seg-icons button { min-width: 36px; padding: 0 7px; }
-    #popColor { transform: translateX(-50%); }
   }
   .bar-sep { flex: none; width: 1px; height: 18px; background: var(--line); }
   .bar-btn {
@@ -719,21 +678,9 @@
   }
   .switch.is-loading .sw-spin { display: block; }
   .switch.is-loading .sw-txt { opacity: 0; }
-  .icon-btn.mini {
-    flex: none; display: grid; place-items: center;
-    width: 28px; height: 28px; padding: 0;
-    border: 1px solid var(--line); border-radius: var(--r-ctrl-sm);
-    background: transparent; color: var(--muted); cursor: pointer;
-    transition: background .15s, color .15s;
-  }
-  .icon-btn.mini:hover { background: var(--menu-hover); color: var(--ink); }
-  .icon-btn.mini:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
-  .icon-btn.mini:disabled { opacity: .45; cursor: default; }
-  .icon-btn.mini svg { width: 16px; height: 16px; }
   .seg.seg-icons { flex: none; padding: 2px 4px; }
   .seg.seg-icons button { min-width: 40px; padding: 0 9px; display: grid; place-items: center; }
   .seg.seg-icons button svg { width: 16px; height: 16px; display: block; }
-  .seg.is-off { opacity: .38; pointer-events: none; }
 
   /* 外观行（旧版两行样式保留给无 popover 的兜底场景） */
   .switch {
@@ -793,9 +740,8 @@
     .hist { flex: 1 0 168px; min-width: 168px; }
   }
 
-  .switch .sw-sun, .switch .sw-pic { left: 7px; }
+  .switch .sw-sun { left: 7px; }
   .switch .sw-moon { right: 7px; }
-  .switch[aria-checked="true"] .sw-pic { color: var(--ink); }
   .switch .sw-knob {
     position: absolute; top: 50%; left: 3px;
     width: 22px; height: 22px; margin-top: -11px;
@@ -868,29 +814,6 @@
   }
   .sw-custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
 
-  /* 滑块：细轨道 + 圆形拇指，44px 命中区 */
-  .rng {
-    -webkit-appearance: none; appearance: none;
-    flex: 1; min-width: 0; height: 28px;
-    background: transparent; cursor: pointer;
-  }
-  .rng::-webkit-slider-runnable-track {
-    height: 4px; border-radius: 2px;
-    background: linear-gradient(to right, var(--accent-ink) var(--p, 30%), var(--chrome) var(--p, 30%));
-    box-shadow: inset 0 0 0 1px var(--line);
-  }
-  .rng::-webkit-slider-thumb {
-    -webkit-appearance: none; appearance: none;
-    width: 18px; height: 18px; margin-top: -7px;
-    border: 0; border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, .28), 0 0 0 .5px rgba(0, 0, 0, .12);
-  }
-  .rng::-moz-range-track { height: 4px; border-radius: 2px; background: var(--chrome); }
-  .rng::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent-ink); }
-  .rng::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .28); }
-  .rng:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; border-radius: 6px; }
-
   .btn-soft {
     flex: none; height: 30px; padding: 0 12px;
     border: 1px solid var(--line); border-radius: var(--r-ctrl-sm);
@@ -909,7 +832,6 @@
   }
   @media (max-width: 540px) {
     :root {
-      --ico: 84px;
       --col-min: 76px;
       --col-max: 92px;
       --gap-x: 6px;
@@ -923,7 +845,6 @@
     .sheet { padding: 18px 16px 24px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .tile { animation: none; transition: none; }
     .app, .app .ico, .app .emoji-img, .app .alpha-ico { transition: none; }
     .app::after { animation: none !important; display: none; }
     .scrim.open, .sheet, .add-form.open { animation: none; }
@@ -953,9 +874,6 @@
     <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M9 5l7 7-7 7"/>
     </symbol>
-    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M10 20v-6h4v6"/>
-    </symbol>
     <symbol id="i-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M4.2 10.5A8 8 0 1 1 6.5 18"/><path d="M4 5.2v5.5h5.5"/>
     </symbol>
@@ -968,48 +886,8 @@
     <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
       <path d="M12 5v14M5 12h14"/>
     </symbol>
-    <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6" fill="currentColor" stroke="none"/><path d="m4.2 17.6 4.7-5 3.7 3.7 2.6-2.6 4.6 4"/>
-    </symbol>
-    <symbol id="i-pic" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-      <path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/>
-    </symbol>
-    <symbol id="i-printer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M7 8V3.5h10V8"/><path d="M7 17.5H4.5a2 2 0 0 1-2-2v-5.5a2 2 0 0 1 2-2h15a2 2 0 0 1 2 2v5.5a2 2 0 0 1-2 2H17"/>
-      <rect x="7" y="14" width="10" height="6.5" rx="1"/><path d="M17.5 11.5h.01"/>
-    </symbol>
-    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 5.5c2.8-1 6-1 9 .7 3-1.7 6.2-1.7 9-.7v13c-2.8-1-6-1-9 .7-3-1.7-6.2-1.7-9-.7z"/>
-      <path d="M12 6.2v13"/><path d="M6.2 9.3c1.2-.2 2.5-.1 3.6.3M6.2 12.5c1.2-.2 2.5-.1 3.6.3M14.2 9.6c1.1-.4 2.4-.5 3.6-.3M14.2 12.8c1.1-.4 2.4-.5 3.6-.3"/>
-    </symbol>
-    <symbol id="i-drone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="8.5" y="8.5" width="7" height="7" rx="2"/><circle cx="4.2" cy="4.2" r="2.2"/><circle cx="19.8" cy="4.2" r="2.2"/>
-      <circle cx="4.2" cy="19.8" r="2.2"/><circle cx="19.8" cy="19.8" r="2.2"/>
-      <path d="M5.8 5.8 8.5 8.5M18.2 5.8 15.5 8.5M5.8 18.2l2.7-2.7M18.2 18.2l-2.7-2.7"/>
-    </symbol>
-    <symbol id="i-wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M2.5 8c2.4 0 2.4-1.6 4.8-1.6S9.7 8 12 8s2.4-1.6 4.7-1.6S19.1 8 21.5 8"/>
-      <path d="M2.5 12.5c2.4 0 2.4-1.6 4.8-1.6s2.4 1.6 4.7 1.6 2.4-1.6 4.7-1.6 2.4 1.6 4.8 1.6" opacity=".72"/>
-      <path d="M2.5 17c2.4 0 2.4-1.6 4.8-1.6S9.7 17 12 17s2.4-1.6 4.7-1.6S19.1 17 21.5 17" opacity=".45"/>
-    </symbol>
-    <symbol id="i-smile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="9"/><path d="M8.2 14.2a4.6 4.6 0 0 0 7.6 0"/><path d="M9 9.4h.01M15 9.4h.01" stroke-width="2.2"/>
-    </symbol>
-    <symbol id="i-stamp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13l7-4"/><path d="M9 17l7-4"/>
-    </symbol>
     <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.1-1.1"/>
-    </symbol>
-    <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/>
-    </symbol>
-    <symbol id="i-tool" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.8-.7-.7-2.8z"/>
-    </symbol>
-    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
-      <rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/>
-      <rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/>
     </symbol>
     <symbol id="i-msg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H8l-4 2.5V11.5A7.5 7.5 0 0 1 11.5 4h1A7.5 7.5 0 0 1 20 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-width="2.2"/>
@@ -1031,11 +909,6 @@
     </symbol>
     <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>
-    </symbol>
-    <symbol id="i-dots" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-      <circle cx="6" cy="6" r="1.7"/><circle cx="12" cy="6" r="1.7"/><circle cx="18" cy="6" r="1.7"/>
-      <circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/>
-      <circle cx="6" cy="18" r="1.7"/><circle cx="12" cy="18" r="1.7"/><circle cx="18" cy="18" r="1.7"/>
     </symbol>
   </svg>
 
@@ -1893,17 +1766,14 @@
     var STORE_KEY = 'htool-layout-v2';
     var HIDDEN_KEY = 'htool-hidden-v1';
     var MOVE_TOL = 9;
-    var hiddenIds = readJSONRaw(HIDDEN_KEY, []);
-    function readJSONRaw(key, fb) {
-      try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return Array.isArray(v) ? v : fb; }
-      catch (e) { return fb; }
-    }
-
     function clone(o) { return JSON.parse(JSON.stringify(o)); }
-    function readJSON(key, fb) {
-      try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fb : v; }
-      catch (e) { return fb; }
+    function readJSON(key, fb, arrayOnly) {
+      try {
+        var v = JSON.parse(localStorage.getItem(key) || 'null');
+        return v == null || (arrayOnly && !Array.isArray(v)) ? fb : v;
+      } catch (e) { return fb; }
     }
+    var hiddenIds = readJSON(HIDDEN_KEY, [], true);
     function writeJSON(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
 
     var links = readJSON(LINKS_KEY, null);
@@ -2288,7 +2158,6 @@
     var ctxMenu = document.getElementById('ctxMenu');
     var ctxTarget = null;
     var ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
-    var ICON_MOVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>';
     var ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
     var ICON_IMG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>';
 
@@ -2321,18 +2190,6 @@
       }
       placeCtxMenu(x, y);
     }
-    function showMoveMenu(tile, x, y) {
-      ctxMenu.innerHTML = '';
-      var gs = groups();
-      gs.forEach(function (g) {
-        var name = g.querySelector('.group-title-input').value || '未命名分组';
-        ctxMenu.appendChild(menuItem(name, ICON_MOVE, g === tile.closest('.group') ? 'danger' : '', function () {
-          g.querySelector('.group-grid').appendChild(tile);
-          reindex(); persist();
-        }));
-      });
-      placeCtxMenu(x, y);
-    }
     function showGroupMenu(g, x, y) {
       ctxMenu.innerHTML = '';
       ctxTarget = { kind: 'group', el: g };
@@ -2349,33 +2206,6 @@
       }));
       placeCtxMenu(x, y);
     }
-    function renameTile(tile) {
-      var name = tile.querySelector('.name');
-      if (!name || name.querySelector('input')) return;
-      var old = name.textContent;
-      var input = document.createElement('input');
-      input.type = 'text'; input.maxLength = 24; input.value = old;
-      input.style.cssText = 'width:100%;font:inherit;font-size:.8rem;text-align:center;border:1px solid var(--accent-ink);border-radius:4px;background:var(--panel);color:var(--ink);padding:2px 4px;';
-      name.textContent = ''; name.appendChild(input);
-      name.style.opacity = '1';
-      input.focus(); input.select();
-      var done = function (keep) {
-        var v = keep ? input.value.trim() : old;
-        var d = TILES[tile.dataset.id];
-        if (d && v) { d.name = v; writeJSON(LINKS_KEY, links); }
-        name.textContent = v || old;
-        if (TILES[tile.dataset.id] && TILES[tile.dataset.id].blank) name.style.opacity = '';
-        renderApps();
-      };
-      input.addEventListener('keydown', function (e) {
-        e.stopPropagation();
-        if (e.key === 'Enter') done(true);
-        else if (e.key === 'Escape') done(false);
-      });
-      input.addEventListener('blur', function () { done(true); });
-      input.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    }
-
     /* ---------- 编辑应用浮层 ---------- */
     var editScrim = document.getElementById('editScrim');
     var editForm = document.getElementById('editForm');
@@ -2704,16 +2534,14 @@
       var badge = '<span class="badge" style="--c:' + colorVar(d.cls) + '">' +
         (d.blank ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 6v12M6 12h12"/></svg>' : iconInner(d)) + '</span>';
       var desc = d.desc || (d.blank ? '空白磁贴' : (d.href || ''));
-      var ICO_IMG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>';
-      var ICO_DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
       var single = !d.blank && on;
       el.innerHTML = badge +
         '<span class="meta"><span class="lbl">' + esc(d.name || d.href || '空白磁贴') + '</span>' +
         '<span class="url">' + esc(desc) + '</span></span>' +
         '<span class="row-acts">' +
           '<button class="row-act add' + (on ? ' has' : '') + '" type="button" data-act="add" title="' + (single ? '已在主页' : '添加到主页') + '" aria-label="添加到主页"' + (single ? ' disabled' : '') + '>' + (on ? cnt : '+') + '</button>' +
-          '<button class="row-act img" type="button" data-act="img" title="替换图标" aria-label="替换图标"' + (d.blank ? ' disabled' : '') + '>' + ICO_IMG + '</button>' +
-          '<button class="row-act del" type="button" data-act="del" title="删除应用" aria-label="删除应用">' + ICO_DEL + '</button>' +
+          '<button class="row-act img" type="button" data-act="img" title="替换图标" aria-label="替换图标"' + (d.blank ? ' disabled' : '') + '>' + ICON_IMG + '</button>' +
+          '<button class="row-act del" type="button" data-act="del" title="删除应用" aria-label="删除应用">' + ICON_TRASH + '</button>' +
         '</span>';
       return el;
     }
