@@ -687,7 +687,6 @@
     .bar-row { gap: 8px 10px; }
     .bar-sep { display: none; }
     .seg.seg-icons button { min-width: 36px; padding: 0 7px; }
-    .hist { flex: 1 1 100%; }
     .hist-list { justify-content: flex-start; }
     #popColor { transform: translateX(-50%); width: min(300px, calc(100vw - 44px)); }
     #popColor .swatches { flex-wrap: wrap; }
@@ -787,6 +786,10 @@
   .hist-thumb:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
   .hist-thumb.active { border-color: var(--accent-ink); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-ink) 34%, transparent); }
   .hist-empty { font-size: .68rem; color: var(--muted); white-space: nowrap; padding: 0 4px; }
+  /* 窄屏图片模式：历史/拖入条保留最小可用宽度，空间不足时换行并铺满整行 */
+  @media (max-width: 540px) {
+    .hist { flex: 1 0 168px; min-width: 168px; }
+  }
 
   .switch .sw-sun, .switch .sw-pic { left: 7px; }
   .switch .sw-moon { right: 7px; }
@@ -1764,6 +1767,8 @@
     histList.addEventListener('wheel', function (e) {
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { histList.scrollLeft += e.deltaY; e.preventDefault(); }
     }, { passive: false });
+    // 图片列表左右拖拽滚动，逻辑同应用列表；缩略图按钮也可起拖，拖动后抑制点击
+    bindDragScroll(histList, null, 'x', true);
     histRefresh.addEventListener('click', function () { setWall('online'); });
     window.addEventListener('resize', updateHistFade);
 
@@ -1996,23 +2001,26 @@
       updateFade(el);
     }
     // 滚动区鼠标拖拽移动（空白处按下拖动）；行内元素由 exclude 选择器排除，避免与磁贴拖拽/点击冲突
-    function bindDragScroll(el, exclude) {
+    // axis: 'y' 默认纵向，'x' 横向；allowBtn: 允许从按钮起拖（图片缩略图用，拖动后抑制点击）
+    function bindDragScroll(el, exclude, axis, allowBtn) {
       if (!el) return;
+      var horiz = axis === 'x';
       var st = null;
       el.addEventListener('pointerdown', function (e) {
         if (e.button !== 0) return;
         if (drag) return;
         if (exclude && e.target.closest && e.target.closest(exclude)) return;
-        if (e.target.closest && e.target.closest('input, button, .group-title-input')) return;
-        st = { y: e.clientY, top: el.scrollTop, moved: false, id: e.pointerId };
+        if (!allowBtn && e.target.closest && e.target.closest('input, button, .group-title-input')) return;
+        st = { p: horiz ? e.clientX : e.clientY, pos: horiz ? el.scrollLeft : el.scrollTop, moved: false, id: e.pointerId };
       });
       document.addEventListener('pointermove', function (e) {
         if (!st || e.pointerId !== st.id) return;
         if (drag) { st = null; return; }
-        var dy = e.clientY - st.y;
-        if (!st.moved && Math.abs(dy) < 5) return;
+        var d = (horiz ? e.clientX : e.clientY) - st.p;
+        if (!st.moved && Math.abs(d) < 5) return;
         st.moved = true;
-        el.scrollTop = st.top - dy;
+        if (horiz) el.scrollLeft = st.pos - d;
+        else el.scrollTop = st.pos - d;
         e.preventDefault();
       }, { passive: false });
       document.addEventListener('pointerup', function (e) {
