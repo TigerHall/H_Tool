@@ -450,6 +450,7 @@
   .t-brick { --c: #b0563a; }
   .t-blue  { --c: #3a6ea5; }
   .t-teal  { --c: #2a7f8f; }
+  .t-cyan  { --c: #1c7a97; }
   .t-amber { --c: #b07a1e; }
   .t-plum  { --c: #7d5ba6; }
   .t-slate { --c: #4b5563; }
@@ -2206,13 +2207,14 @@
       { id: 'pdf-watermark', cls: 't-rose',  emoji: '🖋️', ey: 84.5, name: 'PDF 文字水印', desc: '批量添加中文水印并预览', href: 'page/watermark.html' },
       { id: 'dji-gps',       cls: 't-blue',  emoji: '🚁', ey: 80, name: '无人机 GPS',  desc: '查看照片 EXIF 位置与相机参数', href: 'page/drone.html' },
       { id: 'adcp',          cls: 't-teal',  emoji: '🌊', ey: 83, name: '水文 ADCP',   desc: '提取整点流速、流向、层位数据', href: 'page/adcp.html' },
+      { id: 'tides',         cls: 't-cyan',  img: 'assets/tides-logo.png', emoji: '🏖️', ey: 84, name: '大鱼潮汐表',  desc: '全国港口潮汐时间与潮高查询', href: 'https://www.chaoxibiao.net/' },
       { id: 'bid-radar',     cls: 't-plum',  emoji: '📡', ey: 90, fs: 90, name: '招投标雷达',   desc: '抓取招投标公告与中标信息', href: 'https://4mrwjzhwx8df5.doubao.link/app/app_17m75u8thgn' },
       { id: 'bid-strength',  cls: 't-amber', emoji: '🔍', ey: 88, fs: 90, name: '投标实力快查', desc: '查询企业投标资质与业绩', href: 'https://www.workbuddy.link/p/k4T3fnA4Lej6NkeXXiL6TI' },
       { id: 'favicon',       cls: 't-plum',  emoji: '😀', ey: 85.5, name: 'Favicon 测试', desc: '测量 emoji 居中并生成 favicon', href: 'page/favicon.html' }
     ];
     var DEFAULT_LAYOUT = [
       { name: '', tiles: ['pdf-print', 'pdf-book', 'pdf-watermark'] },
-      { name: '', tiles: ['dji-gps', 'adcp', 'bid-radar', 'bid-strength'] }
+      { name: '', tiles: ['dji-gps', 'adcp', 'tides', 'bid-radar', 'bid-strength'] }
     ];
     var LINKS_KEY = 'htool-links-v1';
     var STORE_KEY = 'htool-layout-v2';
@@ -2255,6 +2257,8 @@
         if (TILES[d.id]) {
           var t = TILES[d.id];
           if (t.href !== d.href) { t.href = d.href; changed = true; }
+          // 内置项新增/更换 logo：只在用户没有自定义 img/ico 时补上，并保留 emoji 作为加载失败兜底
+          if (d.img && t.img !== d.img && !t.ico && (!t.img || t.img.indexOf('data:') < 0)) { t.img = d.img; changed = true; }
           if (d.emoji && !t.emoji && !t.img) { t.emoji = d.emoji; t.ey = d.ey; t.fs = d.fs; t.desc = d.desc; delete t.ico; changed = true; }
           // 内置 emoji 的 ey/fs 与出厂值不一致时校正（用户自定义 img/ico 时不覆盖）
           else if (d.emoji && t.emoji && !t.img && !t.ico) {
@@ -2276,7 +2280,7 @@
     restoreBuiltins();
 
     // 默认集增量迁移（一次性）：favicon 从主页剔除但保留在设置可选列表，补入新增默认磁贴
-    var MIGRATE_KEY = 'htool-default-migrate-v4';
+    var MIGRATE_KEY = 'htool-default-migrate-v5';
     if (!readJSON(MIGRATE_KEY, false)) {
       var cur = loadLayout();
       if (cur && cur.length) {
@@ -2396,8 +2400,20 @@
       var size = fs || 100;
       return 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'%3E%3Ctext x=\'50\' y=\'' + y + '\' text-anchor=\'middle\' font-size=\'' + size + '\'%3E' + pct + '%3C/text%3E%3C/svg%3E';
     }
+    // logo 加载失败时回退到内置 emoji（保持每项单文件可移植；emoji 只作兜底）
+    function emojiFallback(el, d) {
+      if (!d || !d.emoji) return false;
+      el.onerror = null;
+      el.className = el.closest && el.closest('.app') ? 'emoji-img' : 'bico-em';
+      el.src = emojiURL(d.emoji, d.ey, d.fs);
+      return true;
+    }
+    window.htoolEmojiFallback = function (el, id) { emojiFallback(el, TILES[id]); };
     function iconInner(d) {
-      if (d.img) return '<span class="bico"><img src="' + d.img + '" alt=""/></span>';
+      if (d.img) {
+        var fb = d.emoji ? ' onerror="window.htoolEmojiFallback(this,\'' + d.id + '\')"' : '';
+        return '<span class="bico"><img src="' + d.img + '" alt=""' + fb + '/></span>';
+      }
       if (d.emoji) return '<span class="bico"><img class="bico-em" src="' + emojiURL(d.emoji, d.ey, d.fs) + '" alt=""/></span>';
       return '<span class="bico"><svg><use href="#' + (d.ico || 'i-link') + '"/></svg></span>';
     }
@@ -2419,6 +2435,7 @@
         bg.src = d.img;
         bg.alt = '';
         bg.draggable = false;
+        if (d.emoji) bg.onerror = function () { emojiFallback(this, d); };
         app.appendChild(bg);
       } else if (d.emoji) {
         var em = document.createElement('img');
@@ -3005,7 +3022,7 @@
     }
     function colorVar(cls) {
       return ({ 't-green': '#2f855f', 't-brick': '#b0563a', 't-blue': '#3a6ea5', 't-teal': '#2a7f8f',
-                't-amber': '#b07a1e', 't-plum': '#7d5ba6', 't-rose': '#a8495c' })[cls] || '#4b5563';
+                't-cyan': '#1c7a97', 't-amber': '#b07a1e', 't-plum': '#7d5ba6', 't-rose': '#a8495c' })[cls] || '#4b5563';
     }
 
     function isBuiltin(d) { return DEFAULT_LINKS.some(function (b) { return b.id === d.id; }); }
@@ -3129,7 +3146,8 @@
 
     /* ---------- 图标 / 图片压缩 ---------- */
     // 带透明通道（PNG/WebP/AVIF 等）的图标输出为 PNG 保留 alpha；不透明的照片输出 JPEG
-    function iconImgClass(data) { return /^data:image\/png/i.test(data || '') ? 'alpha-ico' : 'bg'; }
+    // PNG/WebP/SVG 这类带 alpha 的图标居中显示（54%），JPG 等仍铺满做背景
+    function iconImgClass(data) { return /^data:image\/(png|webp|gif|avif|svg)|(\.(png|webp|gif|avif|svg)(\?|$))/i.test(data || '') ? 'alpha-ico' : 'bg'; }
     function compressImage(file, cb) {
       var fr = new FileReader();
       fr.onload = function () {
