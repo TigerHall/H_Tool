@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-tint="color">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -444,6 +444,34 @@
   .t-slate { --c: #4b5563; }
   .t-rose  { --c: #a8495c; }
 
+  /* 桌面图标配色：彩色（默认）按磁贴自身 --c 着色。
+     避免雾蒙蒙：去掉大面积白色径向雾层与彩色弥散光晕，改用小而锐利的顶光 +
+     干净的深色投影；颜色本身少混白、保持饱和，背景不透明故关闭 backdrop 模糊。 */
+  html[data-tint="color"] .app {
+    background:
+      radial-gradient(86% 58% at 50% 6%, rgb(255 255 255 / .30) 0%, rgb(255 255 255 / .05) 40%, rgb(255 255 255 / 0) 62%),
+      linear-gradient(155deg, color-mix(in srgb, var(--c) 92%, white) 0%, var(--c) 42%, color-mix(in srgb, var(--c) 90%, black) 100%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: color-mix(in srgb, var(--c) 70%, transparent);
+    box-shadow:
+      0 5px 14px -6px rgba(0, 0, 0, .34),
+      inset 0 1px 0 rgb(255 255 255 / .38),
+      inset 0 0 0 1px rgb(255 255 255 / .14);
+  }
+  html[data-tint="color"] .tile:hover .app {
+    border-color: color-mix(in srgb, var(--accent-ink) 50%, transparent);
+    box-shadow:
+      0 10px 24px -8px rgba(0, 0, 0, .42),
+      0 0 0 2px color-mix(in srgb, var(--accent) 34%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / .52),
+      inset 0 0 0 1px rgb(255 255 255 / .24);
+  }
+  /* 彩色模式：扫光保持锐利但不过曝 */
+  html[data-tint="color"] .app::after {
+    background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.5) 50%, rgba(255,255,255,0));
+  }
+
   /* ---------- 应用列表浮层 ---------- */
   /* 遮罩：Win11 Smoke（半透明黑让底层退后），不再对底层做模糊，模糊交给面板 Acrylic */
   .scrim {
@@ -644,6 +672,13 @@
   .pop.open { display: block; }
   #popColor { transform: translateX(calc(-50% + 14px)); }
   .pop .swatches { flex-wrap: nowrap; max-width: none; justify-content: center; gap: 8px; }
+  .pop-label {
+    font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--muted); margin: 2px 0 7px; padding-left: 2px;
+  }
+  #popColor .pop-label:not(:first-child) {
+    margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line);
+  }
   @media (max-width: 540px) {
     .bar-row { gap: 8px 10px; }
     .bar-sep { display: none; }
@@ -754,6 +789,13 @@
     background: color-mix(in srgb, var(--accent-ink) 28%, transparent);
     border-color: color-mix(in srgb, var(--accent-ink) 42%, transparent);
   }
+  /* 单/彩 开关：左"单"右"彩"，选中字变深 */
+  .switch .sw-t-mono { left: 7px; }
+  .switch .sw-t-color { right: 8px; }
+  .switch[aria-checked="false"] .sw-t-mono,
+  .switch[aria-checked="true"] .sw-t-color { color: var(--ink); opacity: 1; font-weight: 700; }
+  #tintTog[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 34%, transparent); border-color: color-mix(in srgb, var(--accent-ink) 36%, transparent); }
+  #tintTog[aria-checked="true"] .sw-knob { background: var(--accent-ink); }
   .switch[aria-checked="true"] .sw-knob { transform: translateX(26px); background: var(--accent-ink); }
   .switch:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 
@@ -813,6 +855,13 @@
     background: conic-gradient(from 0deg, #f6c6c6, #f6e9c6, #c6f6d0, #c6e4f6, #d6c6f6, #f6c6e4, #f6c6c6);
   }
   .sw-custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
+  /* 背景色「默认」块：主题默认底色 + 斜杠，表示跟随系统/未自定义 */
+  .sw.sw-bg-default { background: var(--bg); overflow: hidden; }
+  .sw.sw-bg-default::after {
+    content: ''; position: absolute; top: 50%; left: -12%;
+    width: 124%; height: 1.5px; background: color-mix(in srgb, var(--ink) 55%, transparent);
+    transform: rotate(-45deg);
+  }
 
   .btn-soft {
     flex: none; height: 30px; padding: 0 12px;
@@ -954,13 +1003,22 @@
             <span class="sw-knob" aria-hidden="true"></span>
           </button>
           <span class="bar-sep" aria-hidden="true"></span>
+          <button class="switch" id="tintTog" type="button" role="switch" aria-checked="true" title="切换 单色 / 彩色" aria-label="彩色图标">
+            <span class="sw-txt sw-t-mono" aria-hidden="true">单</span>
+            <span class="sw-txt sw-t-color" aria-hidden="true">彩</span>
+            <span class="sw-knob" aria-hidden="true"></span>
+          </button>
+          <span class="bar-sep" aria-hidden="true"></span>
           <div class="pop-anchor">
             <button class="bar-btn" id="colorBtn" type="button" title="主题色" aria-label="主题色" aria-haspopup="true" aria-expanded="false">
               <span class="color-dot" aria-hidden="true"></span>
               <svg class="chev"><use href="#i-chev"/></svg>
             </button>
-            <div class="pop" id="popColor" role="dialog" aria-label="主题色">
+            <div class="pop" id="popColor" role="dialog" aria-label="配色">
+              <div class="pop-label">主题色</div>
               <div class="swatches" id="swatches" role="radiogroup" aria-label="主题色"></div>
+              <div class="pop-label">背景色</div>
+              <div class="swatches" id="bgSwatches" role="radiogroup" aria-label="背景色"></div>
             </div>
           </div>
           <span class="bar-sep" aria-hidden="true"></span>
@@ -1054,10 +1112,18 @@
     var WALL_KEY = 'htool-wall-v1';       // solid | online | local
     var BG_KEY = 'htool-bg-v1';           // 本地壁纸 dataURL
     var PAT_KEY = 'htool-pattern-v1';     // none | dots | stars | grid（仅纯色模式生效）
+    var TINT_KEY = 'htool-tint-v1';       // color | mono（桌面图标配色）
+    var BGL_KEY = 'htool-bgcolor-light-v1';  // 浅色主题页面底色（'' = 用 CSS 默认）
+    var BGD_KEY = 'htool-bgcolor-dark-v1';   // 深色主题页面底色
 
     // 预设主题色一律淡色；文字/描边用的可读色由 JS 按对比度推导
     var ACCENTS = ['#99cc99', '#8fc7e8', '#f2b8a0', '#c9b3e6', '#f0cf85', '#8fd3c4', '#e8a6bd', '#b9c0c9'];
     var DEFAULT_ACCENT = ACCENTS[0];
+    // 背景色预设：每组首项为 CSS 默认（''），其余与该明暗基调匹配，保证文字可读
+    var BG_PRESETS = {
+      light: ['', '#f6f4ee', '#eaf1ea', '#e7eef5', '#f5e9ec', '#f2ecdf', '#e8eef0', '#efeaf4'],
+      dark:  ['', '#161b22', '#1a1613', '#141c19', '#111a24', '#1d171e', '#191919', '#15201e']
+    };
 
     function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -1077,6 +1143,11 @@
     var onlineFailed = false;
     var pattern = ls(PAT_KEY) || 'none';
     if (!/^(none|dots|stars|grid)$/.test(pattern)) pattern = 'none';
+    var tintMode = ls(TINT_KEY) === 'mono' ? 'mono' : 'color';   // 默认彩色
+    var bgColors = { light: ls(BGL_KEY) || '', dark: ls(BGD_KEY) || '' };
+    function validBg(c) { return c === '' || /^#[0-9a-f]{6}$/i.test(c); }
+    if (!validBg(bgColors.light)) bgColors.light = '';
+    if (!validBg(bgColors.dark)) bgColors.dark = '';
 
     /* 颜色工具：推导可读色，保证 WCAG AA */
     function hexToRgb(h) { h = h.replace('#', ''); return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)]; }
@@ -1111,9 +1182,16 @@
     }
 
     function isDark() { return root.getAttribute('data-theme') === 'dark'; }
+    function applyTint() { root.setAttribute('data-tint', tintMode); }
+    function applyBgColor() {
+      var c = bgColors[isDark() ? 'dark' : 'light'];
+      if (c) root.style.setProperty('--bg', c);
+      else root.style.removeProperty('--bg');
+    }
     function applyTheme() {
       root.setAttribute('data-theme', themeMode === 'auto' ? (mq.matches ? 'dark' : 'light') : themeMode);
       applyAccent();
+      applyBgColor();
     }
     function applyAccent() {
       var dark = isDark();
@@ -1479,6 +1557,7 @@
 
     if (wallSrc === 'local' && !localBg) wallSrc = 'solid';
     applyTheme();
+    applyTint();
     applyWall();
     if (wallSrc === 'online') loadOnline();
 
@@ -1528,7 +1607,9 @@
     var setBtn = document.getElementById('setBtn');
     var themeTog = document.getElementById('themeTog');
     var wallTog = document.getElementById('wallTog');
+    var tintTog = document.getElementById('tintTog');
     var swatches = document.getElementById('swatches');
+    var bgSwatches = document.getElementById('bgSwatches');
     var rowLocal = document.getElementById('rowLocal');
     var segPat = document.getElementById('segPat');
     var hist = document.getElementById('hist');
@@ -1538,6 +1619,8 @@
     var colorBtn = document.getElementById('colorBtn');
     var popColor = document.getElementById('popColor');
     var wallHint = document.getElementById('wallHint');
+    var bgSwatchMode = null;    // 已渲染的背景色板明暗模式；切换模式才重建 DOM
+    var bgCustomInput = null;
     var setOpen = false;
 
     // 分段控件：滑块只动 transform / width
@@ -1566,6 +1649,7 @@
     function syncSettings() {
       if (!setScrim) return;
       themeTog.setAttribute('aria-checked', isDark() ? 'true' : 'false');
+      tintTog.setAttribute('aria-checked', tintMode === 'color' ? 'true' : 'false');
       wallTog.setAttribute('aria-checked', wallSrc === 'online' ? 'true' : 'false');
       wallTog.classList.toggle('is-loading', wallSrc === 'online' && onlineLoading);
       rowLocal.hidden = wallSrc !== 'local';
@@ -1587,6 +1671,55 @@
         if (!s.dataset.c) return;
         s.setAttribute('aria-checked', s.dataset.c.toLowerCase() === accent.toLowerCase() ? 'true' : 'false');
       });
+      // 背景色板：仅在明暗模式切换时重建 DOM，否则只更新选中态（避免取色 input 被销毁）
+      var mode = isDark() ? 'dark' : 'light';
+      var curBg = bgColors[mode];
+      if (bgSwatchMode !== mode) {
+        bgSwatchMode = mode;
+        bgSwatches.innerHTML = '';
+        BG_PRESETS[mode].forEach(function (c) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'sw' + (c === '' ? ' sw-bg-default' : '');
+          b.dataset.c = c;
+          if (c) b.style.setProperty('--c', c);
+          b.setAttribute('role', 'radio');
+          b.setAttribute('aria-label', c === '' ? '恢复默认背景色' : '背景色 ' + c);
+          b.addEventListener('click', function () { setBgColor(c); });
+          bgSwatches.appendChild(b);
+        });
+        var bgCustom = document.createElement('label');
+        bgCustom.className = 'sw sw-custom';
+        bgCustom.title = '自定义背景色';
+        bgCustomInput = document.createElement('input');
+        bgCustomInput.type = 'color';
+        bgCustomInput.setAttribute('aria-label', '自定义背景色');
+        bgCustomInput.addEventListener('input', function () { setBgColor(bgCustomInput.value); });
+        bgCustom.appendChild(bgCustomInput);
+        bgSwatches.appendChild(bgCustom);
+      }
+      bgCustomInput.value = curBg || (mode === 'dark' ? '#111416' : '#eef0ee');
+      bgSwatches.querySelectorAll('.sw').forEach(function (s) {
+        if (!s.dataset.c && s.dataset.c !== '') return;
+        var c = s.dataset.c;
+        var on = (c === '' && curBg === '') || (c && c.toLowerCase() === curBg.toLowerCase());
+        s.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+    }
+
+    // 设置背景色：写入当前明暗对应的槽位并应用；自定义色按亮度自动切到匹配的明暗主题
+    function setBgColor(c) {
+      var lum = c ? relLum(hexToRgb(c)) : (isDark() ? 0 : 1);
+      var wantDark = lum < 0.22;
+      if (isDark() !== wantDark && themeMode !== 'auto') {
+        themeMode = wantDark ? 'dark' : 'light';
+        lsSet(THEME_KEY, themeMode);
+        applyTheme();
+      }
+      var mode = isDark() ? 'dark' : 'light';
+      bgColors[mode] = c;
+      lsSet(mode === 'dark' ? BGD_KEY : BGL_KEY, c);
+      applyBgColor();
+      syncSettings();
     }
 
     // 壁纸历史条：首格刷新新壁纸，后面为历史缩略图；左右渐隐（滚到边时对应侧不渐隐）
@@ -1688,6 +1821,11 @@
       lsSet(THEME_KEY, themeMode);
       applyTheme(); syncSettings();
     });
+    tintTog.addEventListener('click', function () {
+      tintMode = tintMode === 'color' ? 'mono' : 'color';
+      lsSet(TINT_KEY, tintMode);
+      applyTint(); syncSettings();
+    });
     wallTog.addEventListener('click', function () {
       setWall(wallSrc === 'online' ? 'solid' : 'online');
     });
@@ -1721,6 +1859,7 @@
       applyPattern();
       syncSettings();
     });
+    syncSettings();   // 初始化同步开关状态（含桌面图标单/彩，读 localStorage 后反映到 UI）
     document.getElementById('clearLocal').addEventListener('click', function () {
       localBg = '';
       lsDel(BG_KEY);
@@ -1756,11 +1895,12 @@
       { id: 'pdf-watermark', cls: 't-rose',  emoji: '🖋️', ey: 84.5, name: 'PDF 文字水印', desc: '批量添加中文水印并预览', href: 'page/watermark.html' },
       { id: 'dji-gps',       cls: 't-blue',  emoji: '🚁', ey: 80, name: '无人机 GPS',  desc: '查看照片 EXIF 位置与相机参数', href: 'page/drone.html' },
       { id: 'adcp',          cls: 't-teal',  emoji: '🌊', ey: 83, name: '水文 ADCP',   desc: '提取整点流速、流向、层位数据', href: 'page/adcp.html' },
-      { id: 'favicon',       cls: 't-plum',  emoji: '😀', ey: 85.5, name: 'Favicon 测试', desc: '测量 emoji 居中并生成 favicon', href: 'page/favicon.html' }
+      { id: 'bid-radar',     cls: 't-plum',  emoji: '📡', ey: 90, fs: 90, name: '招投标雷达',   desc: '抓取招投标公告与中标信息', href: 'https://4mrwjzhwx8df5.doubao.link/app/app_17m75u8thgn' },
+      { id: 'bid-strength',  cls: 't-amber', emoji: '🔍', ey: 88, fs: 90, name: '投标实力快查', desc: '查询企业投标资质与业绩', href: 'https://www.workbuddy.link/p/k4T3fnA4Lej6NkeXXiL6TI' }
     ];
     var DEFAULT_LAYOUT = [
       { name: '', tiles: ['pdf-print', 'pdf-book', 'pdf-watermark'] },
-      { name: '', tiles: ['dji-gps', 'adcp', 'favicon'] }
+      { name: '', tiles: ['dji-gps', 'adcp', 'bid-radar', 'bid-strength'] }
     ];
     var LINKS_KEY = 'htool-links-v1';
     var STORE_KEY = 'htool-layout-v2';
@@ -1803,7 +1943,12 @@
         if (TILES[d.id]) {
           var t = TILES[d.id];
           if (t.href !== d.href) { t.href = d.href; changed = true; }
-          if (d.emoji && !t.emoji && !t.img) { t.emoji = d.emoji; t.ey = d.ey; t.desc = d.desc; delete t.ico; changed = true; }
+          if (d.emoji && !t.emoji && !t.img) { t.emoji = d.emoji; t.ey = d.ey; t.fs = d.fs; t.desc = d.desc; delete t.ico; changed = true; }
+          // 内置 emoji 的 ey/fs 与出厂值不一致时校正（用户自定义 img/ico 时不覆盖）
+          else if (d.emoji && t.emoji && !t.img && !t.ico) {
+            if (t.ey !== d.ey) { t.ey = d.ey; changed = true; }
+            if (t.fs !== d.fs) { if (d.fs) t.fs = d.fs; else delete t.fs; changed = true; }
+          }
           else if (d.emoji && t.emoji && !t.ey) { t.ey = d.ey; changed = true; }
           if (d.desc && !t.desc) { t.desc = d.desc; changed = true; }
           return;
@@ -1817,6 +1962,28 @@
       if (changed) writeJSON(LINKS_KEY, links);
     }
     restoreBuiltins();
+
+    // 默认集增量迁移（一次性）：下线 favicon、补入新增默认磁贴，保留用户已有布局
+    var MIGRATE_KEY = 'htool-default-migrate-v3';
+    if (!readJSON(MIGRATE_KEY, false)) {
+      if (TILES['favicon']) {
+        links = links.filter(function (d) { return d.id !== 'favicon'; });
+        delete TILES['favicon'];
+        writeJSON(LINKS_KEY, links);
+      }
+      var cur = loadLayout();
+      if (cur && cur.length) {
+        DEFAULT_LAYOUT.forEach(function (def) {
+          def.tiles.forEach(function (id) {
+            if (!TILES[id]) return;
+            if (cur.some(function (g) { return g.tiles.indexOf(id) >= 0; })) return;
+            cur[cur.length - 1].tiles.push(id);
+          });
+        });
+        writeJSON(STORE_KEY, cur);
+      }
+      writeJSON(MIGRATE_KEY, true);
+    }
 
     var board = document.querySelector('.board');
     var resetBtn = document.getElementById('resetBtn');
@@ -1912,14 +2079,16 @@
     function disarmAll() { closeCtxMenu(); }
 
     // 用 emoji 项目的墨迹居中逻辑生成 SVG data URI：实测最佳 y 让墨迹中心 cy≈50
-    function emojiURL(emo, ey) {
+    // fs 可选字号：部分 emoji（🔍 📡）字形高于 100 单位，font-size=100 时顶部超出 viewBox 被裁，缩放后完整
+    function emojiURL(emo, ey, fs) {
       var pct = Array.from(emo).map(function (c) { return encodeURIComponent(c); }).join('');
       var y = ey || 78.5;
-      return 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'%3E%3Ctext x=\'50\' y=\'' + y + '\' text-anchor=\'middle\' font-size=\'100\'%3E' + pct + '%3C/text%3E%3C/svg%3E';
+      var size = fs || 100;
+      return 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'%3E%3Ctext x=\'50\' y=\'' + y + '\' text-anchor=\'middle\' font-size=\'' + size + '\'%3E' + pct + '%3C/text%3E%3C/svg%3E';
     }
     function iconInner(d) {
       if (d.img) return '<span class="bico"><img src="' + d.img + '" alt=""/></span>';
-      if (d.emoji) return '<span class="bico"><img class="bico-em" src="' + emojiURL(d.emoji, d.ey) + '" alt=""/></span>';
+      if (d.emoji) return '<span class="bico"><img class="bico-em" src="' + emojiURL(d.emoji, d.ey, d.fs) + '" alt=""/></span>';
       return '<span class="bico"><svg><use href="#' + (d.ico || 'i-link') + '"/></svg></span>';
     }
     function makeTile(id) {
@@ -1944,7 +2113,7 @@
       } else if (d.emoji) {
         var em = document.createElement('img');
         em.className = 'emoji-img';
-        em.src = emojiURL(d.emoji, d.ey);
+        em.src = emojiURL(d.emoji, d.ey, d.fs);
         em.alt = '';
         em.draggable = false;
         app.appendChild(em);
