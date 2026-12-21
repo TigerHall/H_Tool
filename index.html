@@ -422,10 +422,21 @@
       inset 0 0 0 1px rgba(255, 255, 255, calc(var(--glass-edge) * .72));
   }
   .tile:hover .app .ico, .tile:hover .app .emoji-img, .tile:hover .app .alpha-ico { transform: translate(-50%, -50%) scale(1.04); }
-  /* 调整模式：磁贴可直接拖动排序，不跳转链接 */
+  /* 调整模式：磁贴可直接拖动排序，不跳转链接；抖动 + 描边示意当前处于编辑态 */
   body.layout-edit .tile { cursor: grab; }
   body.layout-edit .tile:active { cursor: grabbing; }
-  body.layout-edit .tile .app { border-color: color-mix(in srgb, var(--accent-ink) 30%, transparent); }
+  body.layout-edit .tile:not(.is-drag):not(.ghost) .app {
+    animation: tile-jiggle .42s ease-in-out infinite alternate;
+    border-color: color-mix(in srgb, var(--accent-ink) 52%, transparent);
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent-ink) 42%, transparent), 0 6px 18px -8px rgba(0,0,0,.5);
+  }
+  @keyframes tile-jiggle {
+    from { transform: rotate(-.7deg); }
+    to   { transform: rotate(.7deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body.layout-edit .tile:not(.is-drag):not(.ghost) .app { animation: none; }
+  }
   .tile:active .app { transform: scale(.96); transition-duration: .09s; }
   .tile:focus-visible { outline: none; }
   .tile:focus-visible .app { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
@@ -655,12 +666,13 @@
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12), inset 0 1px 0 rgba(255, 255, 255, .5);
   }
 
-  /* 颜色面板：Acrylic 小浮层，9 个色块横排（8 预设 + 自定义取色） */
+  /* 颜色面板：Acrylic 小浮层，锚在顶栏颜色按钮；固定宽度避免内容变化时跳动 */
   .pop-anchor { position: relative; display: flex; align-items: center; }
+  .top-actions .icon-btn.color-btn .color-dot { width: 17px; height: 17px; }
   .pop {
-    display: none; position: absolute; top: calc(100% + 9px); left: 50%;
+    display: none; position: absolute; top: calc(100% + 12px); left: 50%;
     transform: translateX(-50%);
-    z-index: 40; padding: 10px; width: max-content;
+    z-index: 40; padding: 12px; width: max-content;
     border: 1px solid var(--acrylic-stroke); border-radius: var(--r-overlay);
     background: var(--acrylic);
     -webkit-backdrop-filter: blur(30px) saturate(1.8);
@@ -670,22 +682,76 @@
   }
   @keyframes pop-in { from { opacity: 0; } to { opacity: 1; } }
   .pop.open { display: block; }
-  #popColor { transform: translateX(calc(-50% + 14px)); }
-  .pop .swatches { flex-wrap: nowrap; max-width: none; justify-content: center; gap: 8px; }
+  .pop .swatches { flex-wrap: nowrap; max-width: none; justify-content: center; gap: 10px; }
+  #popColor {
+    width: 322px;
+    max-height: calc(100vh - 140px);
+    max-height: calc(100dvh - 140px);
+    overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: none; -ms-overflow-style: none;
+    --fade-t: 0px; --fade-b: 0px;
+    -webkit-mask-image: none; mask-image: none;
+  }
+  #popColor::-webkit-scrollbar { display: none; }
+  #popColor.fade-top, #popColor.fade-bottom {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-t), #000 calc(100% - var(--fade-b)), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-t), #000 calc(100% - var(--fade-b)), transparent 100%);
+  }
+  #popColor.fade-top { --fade-t: 26px; }
+  #popColor.fade-bottom { --fade-b: 26px; }
+  .pop-head {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);
+  }
+  .pop-head:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .pop-head .swatches { flex: 1; min-width: 0; gap: 6px; justify-content: space-between; }
+  .pop-head .sw { width: 24px; height: 24px; }
   .pop-label {
     font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
-    color: var(--muted); margin: 2px 0 7px; padding-left: 2px;
+    color: var(--muted);
   }
-  #popColor .pop-label:not(:first-child) {
-    margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line);
+  .pop-sub {
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 9px;
   }
+  #popColor #segPat { margin-top: 12px; }
+  .pic-actions { display: flex; gap: 8px; }
+  /* 上传/下载各占一半，图标+文字（宽窄屏一致） */
+  .btn-soft.btn-icon {
+    flex: 1 1 0; width: auto; height: 34px; padding: 0;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-soft.btn-icon svg { width: 16px; height: 16px; }
+  .btn-soft.btn-icon .btn-label { display: inline; font-size: 12px; line-height: 1; }
+  #dlWall:disabled { opacity: .32; cursor: default; }
+  .pop-hint { margin: 0 2px; font-size: .68rem; line-height: 1.5; color: var(--muted); }
   @media (max-width: 540px) {
-    .bar-row { gap: 8px 10px; }
-    .bar-sep { display: none; }
-    .seg.seg-icons button { min-width: 36px; padding: 0 7px; }
+    /* 纹理行：固定按钮宽度 + 横向滚动，可拖拽浏览，不再挤成一团 */
+    #popColor #segPat {
+      display: flex; grid-auto-flow: initial; grid-auto-columns: initial;
+      width: 100%; overflow-x: auto; overflow-y: hidden;
+      scrollbar-width: none; -ms-overflow-style: none;
+    }
+    #popColor #segPat::-webkit-scrollbar { display: none; }
+    #popColor #segPat button { flex: none; min-width: 38px; padding: 0 8px; }
     .hist-list { justify-content: flex-start; }
-    #popColor { transform: translateX(-50%); width: min(300px, calc(100vw - 44px)); }
-    #popColor .swatches { flex-wrap: wrap; }
+    /* 极小屏：面板相对视口居中，避免锚点靠边时横向溢出被裁 */
+    #popColor {
+      position: fixed; left: 50%; top: 68px;
+      transform: translateX(-50%);
+      width: min(322px, calc(100vw - 24px));
+      max-height: calc(100vh - 80px);
+      max-height: calc(100dvh - 80px);
+    }
+    /* 极矮屏：贴顶、吃掉两侧留白，仍留出上下渐隐空间 */
+    @media (max-height: 520px) {
+      #popColor {
+        top: 8px;
+        width: calc(100vw - 16px);
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+      }
+    }
   }
 
   .switch .sw-txt {
@@ -701,9 +767,7 @@
   /* 两侧文字都可见：滑块在选中项文字下方，选中字变深 */
   .switch[aria-checked="false"] .sw-t-solid,
   .switch[aria-checked="true"] .sw-t-pic { color: var(--ink); opacity: 1; font-weight: 700; }
-  #wallTog[aria-checked="true"] .sw-knob { background: var(--panel); }
-  #wallTog[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 34%, transparent); border-color: color-mix(in srgb, var(--accent-ink) 36%, transparent); }
-  /* 壁纸加载中：开关上转小圈，替换文字 */
+  /* 壁纸加载中：拉取按钮上转小圈 */
   .switch .sw-spin {
     display: none; position: absolute; z-index: 2; top: 50%; left: 11px;
     width: 12px; height: 12px; margin-top: -7px;
@@ -730,18 +794,28 @@
     position: absolute; top: 50%; width: 15px; height: 15px;
     transform: translateY(-50%); color: var(--muted); pointer-events: none;
   }
-  /* 壁纸历史条：刷新按钮 + 小缩略图横排，左右渐隐（首/末不渐隐） */
+  /* 背景行：纯色按钮 + 拉取按钮 + 照片列表，左右渐隐（首/末不渐隐） */
   .hist { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 0; }
-  .hist-refresh {
+  .bg-pure, .hist-refresh {
     flex: none; display: grid; place-items: center;
     width: 30px; height: 28px; padding: 0;
     border: 1px solid var(--line); border-radius: 6px;
     background: transparent; color: var(--muted); cursor: pointer;
     transition: background .15s, color .15s, border-color .15s;
   }
-  .hist-refresh:hover { background: var(--menu-hover); color: var(--ink); border-color: color-mix(in srgb, var(--ink) 18%, transparent); }
-  .hist-refresh:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
+  .bg-pure { font-size: 12px; font-weight: 600; font-family: inherit; }
+  .bg-pure:hover, .hist-refresh:hover { background: var(--menu-hover); color: var(--ink); border-color: color-mix(in srgb, var(--ink) 18%, transparent); }
+  .bg-pure:focus-visible, .hist-refresh:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
   .hist-refresh svg { width: 15px; height: 15px; }
+  /* 激活态：当前模式用主题色高亮 */
+  .bg-pure.on, .hist-refresh.on {
+    color: var(--accent-ink);
+    background: color-mix(in srgb, var(--accent) 38%, transparent);
+    border-color: color-mix(in srgb, var(--accent-ink) 44%, transparent);
+    font-weight: 700;
+  }
+  /* 拉取加载中：直接让刷新图标自身旋转 */
+  .hist-refresh.is-loading svg { animation: dl-spin .8s linear infinite; }
   .hist-list {
     display: flex; align-items: center; gap: 5px;
     flex: 1; min-width: 0;
@@ -758,21 +832,35 @@
   }
   .hist-list.fade-left { --fade-l: 22px; }
   .hist-list.fade-right { --fade-r: 22px; }
+  .hist-item { position: relative; flex: none; width: 40px; height: 28px; }
   .hist-thumb {
-    position: relative; flex: none;
-    width: 40px; height: 28px; padding: 0;
+    position: relative; display: block;
+    width: 100%; height: 100%; padding: 0;
     border: 1px solid var(--line); border-radius: 6px;
     background: var(--chrome); overflow: hidden; cursor: pointer;
     transition: transform .15s, border-color .15s, box-shadow .15s;
   }
   .hist-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
-  .hist-thumb:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent-ink) 50%, transparent); }
+  .hist-item:hover .hist-thumb { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent-ink) 50%, transparent); }
   .hist-thumb:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
   .hist-thumb.active { border-color: var(--accent-ink); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-ink) 34%, transparent); }
+  /* 删除：hover 缩略图时右上角显示 × */
+  .hist-del {
+    position: absolute; z-index: 2; top: 2px; right: 2px;
+    width: 16px; height: 16px; padding: 0;
+    border: 1px solid var(--panel); border-radius: 50%;
+    background: color-mix(in srgb, var(--ink) 88%, black); color: var(--bg);
+    font: 700 12px/1 system-ui, sans-serif; cursor: pointer;
+    display: grid; place-items: center; opacity: 0;
+    transition: opacity .14s, transform .14s;
+  }
+  .hist-item:hover .hist-del, .hist-del:focus-visible { opacity: 1; }
+  .hist-del:hover { transform: scale(1.12); }
+  .hist-del:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
   .hist-empty { font-size: .68rem; color: var(--muted); white-space: nowrap; padding: 0 4px; }
-  /* 窄屏图片模式：历史/拖入条保留最小可用宽度，空间不足时换行并铺满整行 */
+  /* 窄屏：.pop-sub 是纵向 flex，.hist 不能用 flex-basis 撑高（会变成 168px 空白）；宽度由自身撑满即可 */
   @media (max-width: 540px) {
-    .hist { flex: 1 0 168px; min-width: 168px; }
+    .hist { flex: 1 1 auto; min-width: 0; }
   }
 
   .switch .sw-sun { left: 7px; }
@@ -839,10 +927,10 @@
   .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .sw {
     position: relative;
-    width: 28px; height: 28px; padding: 0;
+    width: 28px; height: 28px; margin: 0; padding: 0;
     border: 0; border-radius: 50%;
     background: var(--c);
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12), inset 0 1px 0 rgba(255, 255, 255, .5);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12), inset 0 1px 0 rgba(255, 255, 255, .26);
     cursor: pointer;
     transition: transform .16s cubic-bezier(.2, .8, .2, 1);
   }
@@ -855,12 +943,21 @@
     background: conic-gradient(from 0deg, #f6c6c6, #f6e9c6, #c6f6d0, #c6e4f6, #d6c6f6, #f6c6e4, #f6c6c6);
   }
   .sw-custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
-  /* 背景色「默认」块：主题默认底色 + 斜杠，表示跟随系统/未自定义 */
-  .sw.sw-bg-default { background: var(--bg); overflow: hidden; }
-  .sw.sw-bg-default::after {
-    content: ''; position: absolute; top: 50%; left: -12%;
-    width: 124%; height: 1.5px; background: color-mix(in srgb, var(--ink) 55%, transparent);
-    transform: rotate(-45deg);
+  /* 背景色「默认」块：透明棋盘格（马赛克），表示无颜色/未自定义 */
+  .sw.sw-bg-default {
+    background-color: #fff;
+    background-image:
+      linear-gradient(45deg, #b6bcc4 25%, transparent 25%, transparent 75%, #b6bcc4 75%, #b6bcc4),
+      linear-gradient(45deg, #b6bcc4 25%, transparent 25%, transparent 75%, #b6bcc4 75%, #b6bcc4);
+    background-size: 9px 9px;
+    background-position: 0 0, 4.5px 4.5px;
+    overflow: hidden;
+  }
+  /* 色板按宽度自动容纳：JS 计算可显示数量，放不下的打 .sw-more 隐藏 */
+  #popColor .sw.sw-more { display: none; }
+  @media (max-width: 540px) {
+    #popColor .swatches { gap: 10px; justify-content: space-between; }
+    #popColor .pop-head .sw { width: 30px; height: 30px; }
   }
 
   .btn-soft {
@@ -950,6 +1047,9 @@
     <symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>
     </symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9M5 19.5h14"/>
+    </symbol>
     <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
       <path d="M4.5 12.6 9.4 17.5 19.5 6.8"/>
     </symbol>
@@ -964,15 +1064,73 @@
   <div class="wrap">
     <header class="top">
       <div class="top-actions">
-        <button class="icon-btn" id="editBtn" type="button" title="调整布局" aria-label="调整布局">
-          <svg><use href="#i-edit"/></svg>
-        </button>
         <button class="icon-btn" id="doneBtn" type="button" title="完成调整" aria-label="完成调整" hidden>
           <svg><use href="#i-check"/></svg>
         </button>
         <button class="icon-btn" id="resetBtn" type="button" title="恢复默认布局" aria-label="恢复默认布局" hidden>
           <svg><use href="#i-reset"/></svg>
         </button>
+        <div class="pop-anchor">
+          <button class="icon-btn color-btn" id="colorBtn" type="button" title="外观设置" aria-label="外观设置" aria-haspopup="true" aria-expanded="false">
+            <span class="color-dot" aria-hidden="true"></span>
+          </button>
+          <div class="pop" id="popColor" role="dialog" aria-label="外观设置">
+            <div class="pop-head">
+              <button class="switch" id="themeTog" type="button" role="switch" aria-checked="false" title="切换深色 / 浅色" aria-label="深色模式">
+                <svg class="sw-sun"><use href="#i-sun"/></svg>
+                <svg class="sw-moon"><use href="#i-moon"/></svg>
+                <span class="sw-knob" aria-hidden="true"></span>
+              </button>
+              <div class="swatches" id="swatches" role="radiogroup" aria-label="主题色"></div>
+            </div>
+
+            <div class="pop-head">
+              <button class="switch" id="tintTog" type="button" role="switch" aria-checked="true" title="切换 单色 / 彩色" aria-label="彩色图标">
+                <span class="sw-txt sw-t-mono" aria-hidden="true">单</span>
+                <span class="sw-txt sw-t-color" aria-hidden="true">彩</span>
+                <span class="sw-knob" aria-hidden="true"></span>
+              </button>
+              <div class="swatches" id="bgSwatches" role="radiogroup" aria-label="背景色"></div>
+            </div>
+
+            <div class="seg seg-icons" id="segPat" role="radiogroup" aria-label="背景纹理">
+              <button type="button" role="radio" data-v="none" aria-checked="false" title="无纹理" aria-label="无纹理">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><path d="M6.8 17.2 17.2 6.8"/></svg>
+              </button>
+              <button type="button" role="radio" data-v="dots" aria-checked="false" title="点阵" aria-label="点阵">
+                <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="6" r="1.6"/><circle cx="12" cy="6" r="1.6"/><circle cx="18" cy="6" r="1.6"/><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/><circle cx="6" cy="18" r="1.6"/><circle cx="12" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/></svg>
+              </button>
+              <button type="button" role="radio" data-v="stars" aria-checked="false" title="星空" aria-label="星空">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2.5l1.5 5L15.5 9l-5 1.5L9 15.5l-1.5-5L2.5 9l5-1.5z"/><path d="M17 12.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg>
+              </button>
+              <button type="button" role="radio" data-v="grid" aria-checked="false" title="网格" aria-label="网格">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 4v16M4 12h16"/></svg>
+              </button>
+              <button type="button" role="radio" data-v="lines" aria-checked="false" title="斜纹" aria-label="斜纹">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 19L19 5M2 12L12 2M12 22L22 12M5 19l2 2M17 3l2 2"/></svg>
+              </button>
+              <button type="button" role="radio" data-v="cross" aria-checked="false" title="十字" aria-label="十字">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6h5v5H6zM13 13h5v5h-5z" fill="currentColor" stroke="none"/><path d="M13 6h5v5h-5zM6 13h5v5H6z"/></svg>
+              </button>
+            </div>
+
+            <div class="pop-sub pop-bg">
+              <div class="hist" id="hist" aria-label="背景图片">
+                <button class="bg-pure" id="pureBtn" type="button" title="纯色背景" aria-label="纯色背景">纯</button>
+                <button class="hist-refresh" id="histRefresh" type="button" title="拉取新图（必应 / 图库，有图时不立即切换）" aria-label="拉取新图"><svg><use href="#i-refresh"/></svg></button>
+                <div class="hist-list" id="histList"></div>
+              </div>
+              <div class="pic-actions">
+                <button class="btn-soft btn-icon" id="uploadLocal" type="button" title="上传图片（也可拖入）" aria-label="上传图片（也可拖入）"><svg><use href="#i-upload"/></svg><span class="btn-label">上传</span></button>
+                <button class="btn-soft btn-icon" id="dlWall" type="button" title="下载当前图片" aria-label="下载当前图片" disabled><svg><use href="#i-dl"/></svg><span class="btn-label">下载</span></button>
+                <input type="file" id="localFile" accept="image/*" hidden />
+              </div>
+            </div>
+
+            <p class="pop-hint" id="wallHint" hidden></p>
+          </div>
+        </div>
+        <button class="icon-btn" id="editBtn" type="button" title="调整布局" aria-label="调整布局"><svg><use href="#i-edit"/></svg></button>
         <button class="icon-btn" id="setBtn" type="button" title="设置" aria-label="设置" aria-haspopup="dialog" aria-expanded="false">
           <svg><use href="#i-gear"/></svg>
         </button>
@@ -989,71 +1147,10 @@
         <h2>设置</h2>
         <div class="sheet-actions">
           <button class="icon-btn" id="fbBtn" type="button" title="意见反馈（发邮件）" aria-label="意见反馈"><svg><use href="#i-msg"/></svg></button>
-          <button class="icon-btn" id="dlWall" type="button" title="下载当前壁纸" aria-label="下载当前壁纸" disabled><svg><use href="#i-dl"/></svg></button>
           <button class="icon-btn add-plus" id="addToggle" type="button" title="添加应用" aria-label="添加应用"><svg><use href="#i-plus"/></svg></button>
           <button class="icon-btn" id="setClose" type="button" title="关闭" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
         </div>
       </div>
-
-      <div class="set-card bar-card">
-        <div class="bar-row">
-          <button class="switch" id="themeTog" type="button" role="switch" aria-checked="false" title="切换深色 / 浅色" aria-label="深色模式">
-            <svg class="sw-sun"><use href="#i-sun"/></svg>
-            <svg class="sw-moon"><use href="#i-moon"/></svg>
-            <span class="sw-knob" aria-hidden="true"></span>
-          </button>
-          <span class="bar-sep" aria-hidden="true"></span>
-          <button class="switch" id="tintTog" type="button" role="switch" aria-checked="true" title="切换 单色 / 彩色" aria-label="彩色图标">
-            <span class="sw-txt sw-t-mono" aria-hidden="true">单</span>
-            <span class="sw-txt sw-t-color" aria-hidden="true">彩</span>
-            <span class="sw-knob" aria-hidden="true"></span>
-          </button>
-          <span class="bar-sep" aria-hidden="true"></span>
-          <div class="pop-anchor">
-            <button class="bar-btn" id="colorBtn" type="button" title="主题色" aria-label="主题色" aria-haspopup="true" aria-expanded="false">
-              <span class="color-dot" aria-hidden="true"></span>
-              <svg class="chev"><use href="#i-chev"/></svg>
-            </button>
-            <div class="pop" id="popColor" role="dialog" aria-label="配色">
-              <div class="pop-label">主题色</div>
-              <div class="swatches" id="swatches" role="radiogroup" aria-label="主题色"></div>
-              <div class="pop-label">背景色</div>
-              <div class="swatches" id="bgSwatches" role="radiogroup" aria-label="背景色"></div>
-            </div>
-          </div>
-          <span class="bar-sep" aria-hidden="true"></span>
-          <button class="switch" id="wallTog" type="button" role="switch" aria-checked="false" title="切换 纯色 / 每日一图" aria-label="每日一图">
-            <span class="sw-txt sw-t-pic" aria-hidden="true">图</span>
-            <span class="sw-txt sw-t-solid" aria-hidden="true">纯</span>
-            <span class="sw-spin" aria-hidden="true"></span>
-            <span class="sw-knob" aria-hidden="true"></span>
-          </button>
-          <span class="bar-sep" aria-hidden="true"></span>
-          <div class="seg seg-icons" id="segPat" role="radiogroup" aria-label="纯色纹理">
-            <button type="button" role="radio" data-v="none" aria-checked="false" title="无纹理" aria-label="无纹理">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><path d="M6.8 17.2 17.2 6.8"/></svg>
-            </button>
-            <button type="button" role="radio" data-v="dots" aria-checked="false" title="点阵" aria-label="点阵">
-              <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="6" r="1.6"/><circle cx="12" cy="6" r="1.6"/><circle cx="18" cy="6" r="1.6"/><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/><circle cx="6" cy="18" r="1.6"/><circle cx="12" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/></svg>
-            </button>
-            <button type="button" role="radio" data-v="stars" aria-checked="false" title="星空" aria-label="星空">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2.5l1.5 5L15.5 9l-5 1.5L9 15.5l-1.5-5L2.5 9l5-1.5z"/><path d="M17 12.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg>
-            </button>
-            <button type="button" role="radio" data-v="grid" aria-checked="false" title="网格" aria-label="网格">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 4v16M4 12h16"/></svg>
-            </button>
-          </div>
-          <div class="hist" id="hist" hidden aria-label="壁纸历史">
-            <button class="hist-refresh" id="histRefresh" type="button" title="换一张新壁纸" aria-label="换一张新壁纸"><svg><use href="#i-refresh"/></svg></button>
-            <div class="hist-list" id="histList"></div>
-          </div>
-        </div>
-        <div class="set-row" id="rowLocal" hidden>
-          <span class="set-k">本地图片（拖入）</span>
-          <button class="btn-soft" id="clearLocal" type="button">移除</button>
-        </div>
-      </div>
-      <p class="set-hint" id="wallHint" hidden></p>
 
       <form class="add-form" id="addForm">
         <div class="add-grid">
@@ -1109,20 +1206,21 @@
 
     var THEME_KEY = 'htool-theme';        // light | dark | auto
     var ACCENT_KEY = 'htool-accent-v1';   // '#rrggbb'
-    var WALL_KEY = 'htool-wall-v1';       // solid | online | local
+    var WALL_KEY = 'htool-wall-v1';       // solid | online | local（底层实际来源）
+    var MODE_KEY = 'htool-wallmode-v1';   // solid | fetch | fixed（用户选的背景模式）
     var BG_KEY = 'htool-bg-v1';           // 本地壁纸 dataURL
-    var PAT_KEY = 'htool-pattern-v1';     // none | dots | stars | grid（仅纯色模式生效）
+    var PAT_KEY = 'htool-pattern-v1';     // none | dots | stars | grid | lines | cross（常驻，图片叠在其上）
     var TINT_KEY = 'htool-tint-v1';       // color | mono（桌面图标配色）
     var BGL_KEY = 'htool-bgcolor-light-v1';  // 浅色主题页面底色（'' = 用 CSS 默认）
     var BGD_KEY = 'htool-bgcolor-dark-v1';   // 深色主题页面底色
 
     // 预设主题色一律淡色；文字/描边用的可读色由 JS 按对比度推导
-    var ACCENTS = ['#99cc99', '#8fc7e8', '#f2b8a0', '#c9b3e6', '#f0cf85', '#8fd3c4', '#e8a6bd', '#b9c0c9'];
+    var ACCENTS = ['#99cc99', '#8fc7e8', '#f2b8a0', '#c9b3e6', '#f0cf85'];
     var DEFAULT_ACCENT = ACCENTS[0];
-    // 背景色预设：每组首项为 CSS 默认（''），其余与该明暗基调匹配，保证文字可读
+    // 背景色预设：每组首项为 CSS 默认（''），其余为带彩的浅/深底色，保证文字可读
     var BG_PRESETS = {
-      light: ['', '#f6f4ee', '#eaf1ea', '#e7eef5', '#f5e9ec', '#f2ecdf', '#e8eef0', '#efeaf4'],
-      dark:  ['', '#161b22', '#1a1613', '#141c19', '#111a24', '#1d171e', '#191919', '#15201e']
+      light: ['', '#eaf1fb', '#e8f5e9', '#fdeef0', '#f3eafa', '#fff5e1', '#fdf0e6'],
+      dark:  ['', '#1a2b4c', '#16332a', '#331f42', '#48222a', '#403513', '#162e3d']
     };
 
     function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -1140,9 +1238,19 @@
       // 老数据迁移：之前存过本地图的继续用本地图，否则默认纯色
       wallSrc = localBg ? 'local' : 'solid';
     }
+    // 背景模式：solid=纯色 / fetch=每天拉取 / fixed=锁定一张（历史或本地上传）
+    // 老数据迁移：local→fixed；online→fetch（保留原每日一图语义）
+    var wallMode = ls(MODE_KEY);
+    if (wallMode !== 'solid' && wallMode !== 'fetch' && wallMode !== 'fixed')
+      wallMode = wallSrc === 'solid' ? 'solid' : (wallSrc === 'local' ? 'fixed' : 'fetch');
+    // 首次进入且没有任何壁纸偏好：默认拉取当天图片（未就绪前保持纯色，不闪白）
+    if (ls(MODE_KEY) === null && ls(WALL_KEY) === null && !localBg) {
+      wallSrc = 'online'; wallMode = 'fetch';
+      lsSet(WALL_KEY, 'online'); lsSet(MODE_KEY, 'fetch');
+    }
     var onlineFailed = false;
     var pattern = ls(PAT_KEY) || 'none';
-    if (!/^(none|dots|stars|grid)$/.test(pattern)) pattern = 'none';
+    if (!/^(none|dots|stars|grid|lines|cross)$/.test(pattern)) pattern = 'none';
     var tintMode = ls(TINT_KEY) === 'mono' ? 'mono' : 'color';   // 默认彩色
     var bgColors = { light: ls(BGL_KEY) || '', dark: ls(BGD_KEY) || '' };
     function validBg(c) { return c === '' || /^#[0-9a-f]{6}$/i.test(c); }
@@ -1272,12 +1380,33 @@
       if (accent !== manualAccent) { accent = manualAccent; applyAccent(); }
     }
 
-    // 每日一图：必应壁纸（近 8 天归档，index 0 = 今天）。同一天默认同一张，点一次换下一张；图未就绪先显示纯色兜底
-    var BING_KEY = 'htool-bing-v1';       // { d: 'YYYY-MM-DD', idx: 0..7 }
-    var BING_COUNT = 8;
+    // 每日一图：0..7 必应壁纸（最近归档，index 0 = 最新），8..27 用精选 Unsplash 风景图，避免只有那几张循环
+    var BING_KEY = 'htool-bing-v1';       // { d: 'YYYY-MM-DD', idx: 0..27 }
+    var BING_DAILY = 8;                  // 前 8 张仍走必应每日图
     var BING_API = 'https://bing.biturl.top/?resolution=3840&format=json&mkt=zh-CN&index=';   // UHD 4K 原图
-    // IndexedDB 缓存壁纸（4K 原图 3~5MB，远超 localStorage 5MB 限制）；历史最多 16 张
-    var IDB_NAME = 'htool-media', IDB_STORE = 'wallpaper', IDB_MAX = 16;
+    // 精选 Unsplash 直链（风景/自然，实测可用、约 400KB/张），无需 key，画质稳定；每天轮换起始位
+    var GALLERY_BASE = 'https://images.unsplash.com/';
+    var GALLERY_Q = '';   // 裸 URL = 原图（无缩放，约 2~4MB，加载稍慢但画质最佳）
+    var GALLERY = [
+      'photo-1506744038136-46273834b3fb', 'photo-1470071459604-3b5ec3a7fe05',
+      'photo-1441974231531-c6227db76b6e', 'photo-1518837695005-2083093ee35b',
+      'photo-1469474968028-56623f02e42e', 'photo-1501785888041-af3ef285b470',
+      'photo-1433086966358-54859d0ed716', 'photo-1447752875215-b2761acb3c5d',
+      'photo-1470252649378-9c29740c9fa8', 'photo-1500534314209-a25ddb2bd429',
+      'photo-1500375592092-40eb2168fd21', 'photo-1493246507139-91e8fad9978e',
+      'photo-1472214103451-9374bd1c798e', 'photo-1502082553048-f009c37129b9',
+      'photo-1426604966848-d7adac402bff', 'photo-1475924156734-496f6cac6ec1',
+      'photo-1444927714506-8492d94b4e3d', 'photo-1477959858617-67f85cf4f1df',
+      'photo-1519681393784-d120267933ba', 'photo-1419242902214-272b3f66ee7a'
+    ];
+    var BING_COUNT = BING_DAILY + GALLERY.length;   // 8 必应 + 20 精选图库
+    function galleryUrl(idx) {
+      var d = new Date();
+      var dayOff = (d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % GALLERY.length;
+      return GALLERY_BASE + GALLERY[(idx - BING_DAILY + dayOff) % GALLERY.length] + GALLERY_Q;
+    }
+    // IndexedDB 缓存壁纸（4K 原图 3~5MB，远超 localStorage 5MB 限制）；历史最多 32 张
+    var IDB_NAME = 'htool-media', IDB_STORE = 'wallpaper', IDB_MAX = 32;
     var ONLINE_ACTIVE_KEY = 'htool-online-active-v1';
     var idbDb = null, idbTried = false;
     function idbOpen(cb) {
@@ -1342,6 +1471,17 @@
           var tx = db.transaction(IDB_STORE, 'readwrite');
           tx.objectStore(IDB_STORE).put(rec, key);
           tx.oncomplete = function () { idbPrune(); if (cb) cb(); };
+          tx.onerror = function () { if (cb) cb(); };
+        } catch (e) { if (cb) cb(); }
+      });
+    }
+    function idbDelete(key, cb) {
+      idbOpen(function (db) {
+        if (!db) { if (cb) cb(); return; }
+        try {
+          var tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).delete(key);
+          tx.oncomplete = function () { if (cb) cb(); };
           tx.onerror = function () { if (cb) cb(); };
         } catch (e) { if (cb) cb(); }
       });
@@ -1414,6 +1554,12 @@
           "<path transform='translate(13 13)' d='M0 " + (-r) + " Q" + q + " " + (-q) + " " + r + " 0 Q" + q + " " + q + " 0 " + r + " Q" + (-q) + " " + q + " " + (-r) + " 0 Q" + (-q) + " " + (-q) + " 0 " + (-r) + " Z' fill='" + ink + "' fill-opacity='.32'/></svg>";
       } else if (name === 'grid') {
         svg = "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><path d='M24 0H0V24' fill='none' stroke='" + ink + "' stroke-opacity='.14' stroke-width='1'/></svg>";
+      } else if (name === 'lines') {
+        // 45° 斜纹：两条对角短线错开平铺
+        svg = "<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18'><path d='M-4 4 4 -4 M0 18 18 0 M14 22 22 14' fill='none' stroke='" + ink + "' stroke-opacity='.13' stroke-width='1'/></svg>";
+      } else if (name === 'cross') {
+        // 十字阵列
+        svg = "<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26'><path d='M13 9v8M9 13h8' fill='none' stroke='" + ink + "' stroke-opacity='.2' stroke-width='1.2' stroke-linecap='round'/></svg>";
       } else {
         return 'none';
       }
@@ -1435,15 +1581,17 @@
     var onlineReq = 0;
     function loadOnline(targetKey) {
       var my = ++onlineReq;
-      releaseOnlineBlobUrl();
-      onlineImg = ''; onlineSourceUrl = ''; onlineBlob = null;
+      // 拉取期间保留当前正在显示的图，等新图就绪后再切换（不闪纯色）
       onlineFailed = false;
       onlineLoading = true;
-      applyWall();           // 未加载完成前先用纯色（含纹理）兜底
       syncSettings();
       var idx = bingIdx < 0 ? 0 : bingIdx;
-      var baseKey = todayKey() + '|' + idx;
-      var key = targetKey || onlineActiveKey || baseKey;
+      var todayPrefix = todayKey() + '|';
+      var baseKey = todayPrefix + idx;
+      // 拉取模式只沿用「当天」的缓存/激活项；跨天后忽略昨天的 activeKey，强制取今天的新图
+      var keepKey = targetKey || (wallMode === 'fixed' ? onlineActiveKey :
+        (onlineActiveKey && onlineActiveKey.indexOf(todayPrefix) === 0 ? onlineActiveKey : ''));
+      var key = keepKey || baseKey;
       idbGet(key, function (rec) {
         if (my !== onlineReq || wallSrc !== 'online') return;
         if (rec && rec.blob) { showOnlineRecord(rec, my, key); return; }   // 命中缓存，秒开
@@ -1459,34 +1607,77 @@
           .then(function (r) { if (!r.ok) throw new Error('img'); return r.blob(); })
           .then(function (b) { return { blob: b, url: url, d: todayKey(), idx: idx, ts: Date.now(), key: key }; });
       };
-      fetch(BING_API + idx, ctrl ? { signal: ctrl.signal } : undefined)
-        .then(function (r) { if (!r.ok) throw new Error('api'); return r.json(); })
-        .then(function (j) { if (!j || !j.url) throw new Error('empty'); return toBlob(j.url); })
-        .catch(function () {
-          // 必应接口/图片不可用时退回随机图源，保证仍能换图
-          return toBlob('https://picsum.photos/seed/htool-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + '/1920/1080');
-        })
+      var task;
+      if (idx < BING_DAILY) {
+        // 前 8 张：必应每日图（含当天最新一张）
+        task = fetch(BING_API + idx, ctrl ? { signal: ctrl.signal } : undefined)
+          .then(function (r) { if (!r.ok) throw new Error('api'); return r.json(); })
+          .then(function (j) { if (!j || !j.url) throw new Error('empty'); return toBlob(j.url); });
+      } else {
+        // 后续 20 张：精选 Unsplash 风景图，每天轮换起始位；期间保留当前图
+        task = toBlob(galleryUrl(idx));
+      }
+      task.catch(function () {
+        // 任一源失败时退回另一张精选图，保证仍能换图
+        return toBlob(galleryUrl(idx < BING_DAILY ? BING_DAILY : idx + 1));
+      })
         .then(function (rec) {
           clearTimeout(timer);
           if (my !== onlineReq || wallSrc !== 'online') return;
-          makeThumb(rec.blob, function (t) {
-            rec.thumb = t || '';
-            idbPut(key, rec, function () { renderHistory(); });
+          // 同一张图可能在不同日期的 index 里重复出现；按原始 URL 去重，避免历史条堆同一张
+          idbAll(function (list) {
             if (my !== onlineReq || wallSrc !== 'online') return;
-            showOnlineRecord(rec, my, key);
+            var dup = null;
+            if (rec.url) {
+              for (var i = 0; i < list.length; i++) {
+                if (list[i].rec && list[i].rec.url === rec.url) { dup = list[i]; break; }
+              }
+            }
+            if (dup) {
+              key = dup.key; rec = dup.rec;
+              renderHistory();
+              showOnlineRecord(rec, my, key);
+              return;
+            }
+            makeThumb(rec.blob, function (t) {
+              rec.thumb = t || '';
+              idbPut(key, rec, function () { renderHistory(); });
+              if (my !== onlineReq || wallSrc !== 'online') return;
+              showOnlineRecord(rec, my, key);
+            });
           });
         })
         .catch(function () {
           clearTimeout(timer);
           if (my !== onlineReq || wallSrc !== 'online') return;
-          onlineLoading = false; onlineFailed = true;
-          applyWall(); syncSettings();
+          fallbackHistory(my);
         });
     }
-    function showOnlineRecord(rec, my, key) {
+    // 拉取失败回退：拉取模式下按当天轮换展示一张历史图；坏图自动跳过，全坏/无历史才回纯色
+    function fallbackHistory(my, tried) {
+      if (my !== onlineReq || wallSrc !== 'online' || wallMode !== 'fetch') return;
+      tried = tried || [];
+      idbAll(function (list) {
+        if (my !== onlineReq || wallSrc !== 'online' || wallMode !== 'fetch') return;
+        var avail = list.filter(function (it) {
+          return it.rec && it.rec.blob && tried.indexOf(it.key) < 0;
+        });
+        if (!avail.length) {
+          onlineLoading = false; onlineFailed = true;
+          applyWall(); syncSettings();
+          return;
+        }
+        var d = new Date();
+        var seed = d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate();
+        var it = avail[seed % avail.length];
+        tried.push(it.key);
+        showOnlineRecord(it.rec, my, it.key, tried);
+      });
+    }
+    function showOnlineRecord(rec, my, key, tried) {
       var u;
       try { u = URL.createObjectURL(rec.blob); } catch (e) {
-        if (my === onlineReq && wallSrc === 'online') { onlineLoading = false; onlineFailed = true; applyWall(); syncSettings(); }
+        if (my === onlineReq && wallSrc === 'online') fallbackHistory(my, (tried || []).concat(key ? [key] : []));
         return;
       }
       var im = new Image();
@@ -1503,14 +1694,15 @@
       im.onerror = function () {
         try { URL.revokeObjectURL(u); } catch (e) {}
         if (my !== onlineReq || wallSrc !== 'online') return;
-        onlineLoading = false; onlineFailed = true;
-        applyWall(); syncSettings();
+        fallbackHistory(my, (tried || []).concat(key ? [key] : []));
       };
       im.src = u;
     }
-    // 选中历史里的某一张直接显示（无需重新拉取）
+    // 选中历史里的某一张直接显示（无需重新拉取）→ 语义上即「固定一张」
     function selectHistory(key) {
       if (!key) return;
+      wallMode = 'fixed';
+      lsSet(MODE_KEY, wallMode);
       var my = ++onlineReq;
       releaseOnlineBlobUrl();
       onlineImg = ''; onlineSourceUrl = ''; onlineBlob = null;
@@ -1548,14 +1740,40 @@
         renderHistory();
       }
     }
-    function setLocalWall(data) {
-      localBg = data;
-      lsSet(BG_KEY, data);
-      setWall('local');
-      adaptAccentFromPhoto(data);
+    // 上传/拖入的图片作为一张「照片」存入 IDB，出现在照片列表里并可点选固定
+    function addUploadedPhoto(blob) {
+      var key = 'up-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+      var my = ++onlineReq;
+      makeThumb(blob, function (thumb) {
+        idbPut(key, {
+          blob: blob, thumb: thumb || '', ts: Date.now(), key: key,
+          url: '', kind: 'upload'
+        }, function () {
+          renderHistory();
+          if (my !== onlineReq) return;
+          selectHistory(key);   // 上传后即固定展示这张
+        });
+      });
+    }
+    // 纯 / 拉取：点纯=纯色；点拉取=进入每天拉取（已有图保持不切换，等新图到来再换）
+    function setMode(m) {
+      if (m === wallMode) { syncSettings(); return; }
+      if (m === 'solid') {
+        setWall('solid');
+      } else if (m === 'fetch') {
+        // 有图就保持当前显示，不立即切换；只有完全没有图时才拉当天的
+        if (!currentPhoto()) setWall('online', true);
+      }
+      wallMode = m;
+      lsSet(MODE_KEY, wallMode);
+      applyWall(); syncSettings(); renderHistory();
     }
 
+    // 对齐模式与底层来源，避免旧/脏数据导致模式按钮与实际背景不一致
     if (wallSrc === 'local' && !localBg) wallSrc = 'solid';
+    if (wallMode === 'solid') wallSrc = 'solid';
+    else if (wallMode === 'fetch') wallSrc = 'online';
+    else if (wallMode === 'fixed') wallSrc = localBg && wallSrc === 'local' ? 'local' : 'online';
     applyTheme();
     applyTint();
     applyWall();
@@ -1593,7 +1811,16 @@
           var c = document.createElement('canvas');
           c.width = w; c.height = h;
           c.getContext('2d').drawImage(im, 0, 0, w, h);
-          setLocalWall(c.toDataURL('image/jpeg', .84));
+          if (c.toBlob) c.toBlob(function (blob) { if (blob) addUploadedPhoto(blob); }, 'image/jpeg', .84);
+          else {
+            // 兜底：无 toBlob 时把 dataURL 转 Blob
+            try {
+              var parts = c.toDataURL('image/jpeg', .84).split(',');
+              var bin = atob(parts[1]), arr = new Uint8Array(bin.length);
+              for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+              addUploadedPhoto(new Blob([arr], { type: 'image/jpeg' }));
+            } catch (e) {}
+          }
         };
         im.src = String(fr.result);
       };
@@ -1606,18 +1833,19 @@
     var setScrim = document.getElementById('setScrim');
     var setBtn = document.getElementById('setBtn');
     var themeTog = document.getElementById('themeTog');
-    var wallTog = document.getElementById('wallTog');
     var tintTog = document.getElementById('tintTog');
     var swatches = document.getElementById('swatches');
     var bgSwatches = document.getElementById('bgSwatches');
-    var rowLocal = document.getElementById('rowLocal');
+    var pureBtn = document.getElementById('pureBtn');
     var segPat = document.getElementById('segPat');
-    var hist = document.getElementById('hist');
     var histList = document.getElementById('histList');
     var histRefresh = document.getElementById('histRefresh');
+    var uploadLocal = document.getElementById('uploadLocal');
+    var localFile = document.getElementById('localFile');
     var dlWall = document.getElementById('dlWall');
     var colorBtn = document.getElementById('colorBtn');
     var popColor = document.getElementById('popColor');
+    bindFade(popColor);   // 整个外观面板沿用列表的上下渐隐逻辑
     var wallHint = document.getElementById('wallHint');
     var bgSwatchMode = null;    // 已渲染的背景色板明暗模式；切换模式才重建 DOM
     var bgCustomInput = null;
@@ -1646,21 +1874,41 @@
       thumb.style.width = on.offsetWidth + 'px';
       thumb.style.transform = 'translateX(' + (on.offsetLeft - 2) + 'px)';
     }
+    // 色板按可用宽度自动容纳：当前色 + 自定义盘必留，其余候选从左到右能放几个放几个
+    function applyCompactSwatches() {
+      var compact = window.matchMedia && window.matchMedia('(max-width: 540px)').matches;
+      var swSize = compact ? 30 : 24;
+      var gap = compact ? 10 : 6;
+      [swatches, bgSwatches].forEach(function (box) {
+        if (!box) return;
+        var sws = Array.prototype.slice.call(box.querySelectorAll('.sw'));
+        var custom = box.querySelector('.sw-custom');
+        var w = box.clientWidth;
+        // 面板未展开时量不到宽度：先全显，展开后再按实际宽度收敛
+        if (!w) { sws.forEach(function (s) { s.classList.remove('sw-more'); }); return; }
+        var maxCount = Math.max(1, Math.floor((w + gap) / (swSize + gap)));
+        var on = sws.filter(function (s) { return s.getAttribute('aria-checked') === 'true' && s !== custom; })[0];
+        var must = [];
+        if (on) must.push(on);
+        if (custom) must.push(custom);
+        var others = sws.filter(function (s) { return s !== custom && s !== on; });
+        var keep = must.concat(others.slice(0, Math.max(0, maxCount - must.length)));
+        sws.forEach(function (s) { s.classList.toggle('sw-more', keep.indexOf(s) < 0); });
+      });
+    }
     function syncSettings() {
       if (!setScrim) return;
       themeTog.setAttribute('aria-checked', isDark() ? 'true' : 'false');
       tintTog.setAttribute('aria-checked', tintMode === 'color' ? 'true' : 'false');
-      wallTog.setAttribute('aria-checked', wallSrc === 'online' ? 'true' : 'false');
-      wallTog.classList.toggle('is-loading', wallSrc === 'online' && onlineLoading);
-      rowLocal.hidden = wallSrc !== 'local';
-      var imgMode = wallSrc !== 'solid';
-      segPat.hidden = imgMode;      // 切成图时，纹理图标换成历史小图
-      hist.hidden = !imgMode;
-      if (imgMode) requestAnimationFrame(updateHistFade);
-      setSeg(segPat, pattern);
-      dlWall.disabled = dlBusy || !(wallSrc === 'online' && onlineImg);
-      if (wallSrc === 'online' && onlineFailed) {
-        wallHint.textContent = '壁纸加载失败，已退回纯色；再点一次「每日一图」重试。';
+      // 背景行：纯 / 拉取（按钮高亮）/ 照片列表；点某张照片=固定
+      pureBtn.classList.toggle('on', wallMode === 'solid');
+      histRefresh.classList.toggle('on', wallMode === 'fetch');
+      histRefresh.classList.toggle('is-loading', wallMode === 'fetch' && onlineLoading);
+      setSeg(segPat, pattern);   // 纹理常驻，图片叠在纹理之上，任何模式都可设置
+      requestAnimationFrame(updateHistFade);
+      dlWall.disabled = dlBusy || !((wallSrc === 'online' && onlineBlob) || (wallSrc === 'local' && localBg));
+      if (wallMode === 'fetch' && onlineFailed) {
+        wallHint.textContent = '壁纸拉取失败，已显示纯色；点「拉取」重试。';
         wallHint.hidden = false;
       } else {
         wallHint.textContent = '';
@@ -1704,6 +1952,7 @@
         var on = (c === '' && curBg === '') || (c && c.toLowerCase() === curBg.toLowerCase());
         s.setAttribute('aria-checked', on ? 'true' : 'false');
       });
+      applyCompactSwatches();
     }
 
     // 设置背景色：写入当前明暗对应的槽位并应用；自定义色按亮度自动切到匹配的明暗主题
@@ -1735,6 +1984,8 @@
         histList.innerHTML = '';
         list.forEach(function (it) {
           var rec = it.rec || {};
+          var wrap = document.createElement('div');
+          wrap.className = 'hist-item';
           var b = document.createElement('button');
           b.type = 'button';
           b.className = 'hist-thumb' + (it.key === onlineActiveKey ? ' active' : '');
@@ -1756,7 +2007,16 @@
               b.innerHTML = ''; b.appendChild(im);
             });
           }
-          histList.appendChild(b);
+          var del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'hist-del';
+          del.dataset.del = it.key;
+          del.title = '删除这张壁纸';
+          del.setAttribute('aria-label', '删除这张壁纸');
+          del.textContent = '×';
+          wrap.appendChild(b);
+          wrap.appendChild(del);
+          histList.appendChild(wrap);
         });
         if (!list.length) {
           var sp = document.createElement('span');
@@ -1769,16 +2029,41 @@
     }
     histList.addEventListener('scroll', updateHistFade, { passive: true });
     histList.addEventListener('click', function (e) {
+      var d = e.target.closest('.hist-del');
+      if (d && d.dataset.del) {
+        e.stopPropagation();
+        deleteHistory(d.dataset.del);
+        return;
+      }
       var b = e.target.closest('.hist-thumb');
       if (b && b.dataset.key) selectHistory(b.dataset.key);
     });
+    // 删除历史壁纸：原生确认弹窗；若删的是当前展示图则回退到纯色
+    function deleteHistory(key) {
+      if (!window.confirm('确定删除这张壁纸吗？删除后无法恢复。')) return;
+      idbDelete(key, function () {
+        if (key === onlineActiveKey) {
+          ++onlineReq;
+          onlineLoading = false; onlineFailed = false;
+          onlineImg = ''; onlineSourceUrl = ''; onlineBlob = null;
+          releaseOnlineBlobUrl();
+          setActiveKey('');
+          wallSrc = 'solid'; wallMode = 'solid';
+          lsSet(WALL_KEY, 'solid'); lsSet(MODE_KEY, 'solid');
+          restoreManualAccent();
+          applyWall(); syncSettings();
+        }
+        renderHistory();
+      });
+    }
     histList.addEventListener('wheel', function (e) {
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { histList.scrollLeft += e.deltaY; e.preventDefault(); }
     }, { passive: false });
     // 图片列表左右拖拽滚动，逻辑同应用列表；缩略图按钮也可起拖，拖动后抑制点击
     bindDragScroll(histList, null, 'x', true);
-    histRefresh.addEventListener('click', function () { setWall('online'); });
     window.addEventListener('resize', updateHistFade);
+    // 页面启动即载入 IDB 里的历史壁纸；纯色模式下也要能看到以前拉过的图
+    renderHistory();
 
     // 色板：8 个预设 + 自定义取色（彩虹圆）
     ACCENTS.forEach(function (c) {
@@ -1809,6 +2094,12 @@
       var open = !popColor.classList.contains('open');
       popColor.classList.toggle('open', open);
       colorBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) requestAnimationFrame(function () {
+        setSeg(segPat, pattern);
+        applyCompactSwatches();
+        updateFade(popColor);
+        requestAnimationFrame(updateHistFade);
+      });
     });
     document.addEventListener('pointerdown', function (e) {
       if (e.target.closest && e.target.closest('.pop-anchor')) return;
@@ -1826,21 +2117,44 @@
       lsSet(TINT_KEY, tintMode);
       applyTint(); syncSettings();
     });
-    wallTog.addEventListener('click', function () {
-      setWall(wallSrc === 'online' ? 'solid' : 'online');
+    // 纯：切纯色；拉取：进入每日更新并拉新图（拉取期间保留当前图，新图就绪再替换）
+    pureBtn.addEventListener('click', function () { setMode('solid'); });
+    histRefresh.addEventListener('click', function () {
+      wallMode = 'fetch';
+      lsSet(MODE_KEY, wallMode);
+      setWall('online');   // bingIdx 步进拉新图；loadOnline 期间不清空当前图
+    });
+    uploadLocal.addEventListener('click', function () { localFile.click(); });
+    localFile.addEventListener('change', function () {
+      var f = localFile.files && localFile.files[0];
+      if (f && /^image\//.test(f.type)) readWallFile(f);
+      localFile.value = '';
     });
     var dlBusy = false;
     dlWall.addEventListener('click', function () {
-      if (!onlineBlob || dlBusy) return;
-      var blob = onlineBlob, srcUrl = onlineSourceUrl || '';
+      if (dlBusy) return;
+      var blob = null, srcUrl = '', name = '';
+      if (wallSrc === 'local' && localBg) {
+        // 本地固定图：dataURL → blob，文件名带时间戳
+        try {
+          var parts = localBg.split(','), mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+          var bin = atob(parts[1]), arr = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          blob = new Blob([arr], { type: mime });
+          var ext = mime.indexOf('png') >= 0 ? 'png' : 'jpg';
+          name = 'H_Tool-image-' + Date.now() + '.' + ext;
+        } catch (e) { blob = null; }
+      } else if (wallSrc === 'online' && onlineBlob) {
+        blob = onlineBlob; srcUrl = onlineSourceUrl || '';
+        var m = /OHR\.([A-Za-z0-9_]+)/.exec(srcUrl);
+        name = 'H_Tool-bing-' + (m ? m[1] : todayKey() + '-' + (bingIdx + 1)) + '.jpg';
+      }
+      if (!blob || dlBusy) return;
       dlBusy = true;
       dlWall.classList.remove('is-done');
       dlWall.classList.add('is-loading');
       syncSettings();
-      // 壁纸已在内存/IDB 中，保留一小段旋转反馈再触发保存
       setTimeout(function () {
-        var m = /OHR\.([A-Za-z0-9_]+)/.exec(srcUrl);
-        var name = 'H_Tool-bing-' + (m ? m[1] : todayKey() + '-' + (bingIdx + 1)) + '.jpg';
         var u = URL.createObjectURL(blob);
         var a = document.createElement('a');
         a.href = u; a.download = name;
@@ -1859,12 +2173,9 @@
       applyPattern();
       syncSettings();
     });
+    // 纹理行窄屏下横向可拖拽滚动（allowBtn=true：从按钮起拖也可，拖动后抑制误触选中）
+    bindDragScroll(segPat, null, 'x', true);
     syncSettings();   // 初始化同步开关状态（含桌面图标单/彩，读 localStorage 后反映到 UI）
-    document.getElementById('clearLocal').addEventListener('click', function () {
-      localBg = '';
-      lsDel(BG_KEY);
-      setWall('solid');
-    });
 
     function openSettings() {
       setOpen = true;
@@ -1896,7 +2207,8 @@
       { id: 'dji-gps',       cls: 't-blue',  emoji: '🚁', ey: 80, name: '无人机 GPS',  desc: '查看照片 EXIF 位置与相机参数', href: 'page/drone.html' },
       { id: 'adcp',          cls: 't-teal',  emoji: '🌊', ey: 83, name: '水文 ADCP',   desc: '提取整点流速、流向、层位数据', href: 'page/adcp.html' },
       { id: 'bid-radar',     cls: 't-plum',  emoji: '📡', ey: 90, fs: 90, name: '招投标雷达',   desc: '抓取招投标公告与中标信息', href: 'https://4mrwjzhwx8df5.doubao.link/app/app_17m75u8thgn' },
-      { id: 'bid-strength',  cls: 't-amber', emoji: '🔍', ey: 88, fs: 90, name: '投标实力快查', desc: '查询企业投标资质与业绩', href: 'https://www.workbuddy.link/p/k4T3fnA4Lej6NkeXXiL6TI' }
+      { id: 'bid-strength',  cls: 't-amber', emoji: '🔍', ey: 88, fs: 90, name: '投标实力快查', desc: '查询企业投标资质与业绩', href: 'https://www.workbuddy.link/p/k4T3fnA4Lej6NkeXXiL6TI' },
+      { id: 'favicon',       cls: 't-plum',  emoji: '😀', ey: 85.5, name: 'Favicon 测试', desc: '测量 emoji 居中并生成 favicon', href: 'page/favicon.html' }
     ];
     var DEFAULT_LAYOUT = [
       { name: '', tiles: ['pdf-print', 'pdf-book', 'pdf-watermark'] },
@@ -1963,16 +2275,14 @@
     }
     restoreBuiltins();
 
-    // 默认集增量迁移（一次性）：下线 favicon、补入新增默认磁贴，保留用户已有布局
-    var MIGRATE_KEY = 'htool-default-migrate-v3';
+    // 默认集增量迁移（一次性）：favicon 从主页剔除但保留在设置可选列表，补入新增默认磁贴
+    var MIGRATE_KEY = 'htool-default-migrate-v4';
     if (!readJSON(MIGRATE_KEY, false)) {
-      if (TILES['favicon']) {
-        links = links.filter(function (d) { return d.id !== 'favicon'; });
-        delete TILES['favicon'];
-        writeJSON(LINKS_KEY, links);
-      }
       var cur = loadLayout();
       if (cur && cur.length) {
+        cur.forEach(function (g) {
+          g.tiles = g.tiles.filter(function (id) { return id !== 'favicon'; });
+        });
         DEFAULT_LAYOUT.forEach(function (def) {
           def.tiles.forEach(function (id) {
             if (!TILES[id]) return;
@@ -2241,7 +2551,11 @@
     renderLayout(loadLayout() || DEFAULT_LAYOUT);
     bindFade(board);
     bindDragScroll(board, '.group-head');
-    window.addEventListener('resize', function () { updateFade(board); var al = document.getElementById('appGrid'); if (al) updateFade(al); });
+    window.addEventListener('resize', function () {
+      updateFade(board); updateFade(popColor);
+      applyCompactSwatches();
+      var al = document.getElementById('appGrid'); if (al) updateFade(al);
+    });
 
     /* ---------- 顶栏 ---------- */
     // 恢复默认只动布局与链接，不动外观（主题/主题色/壁纸在设置里单独控制）
@@ -2275,6 +2589,7 @@
       document.body.classList.toggle('layout-edit', editMode);
       editBtn.hidden = editMode;
       setBtn.hidden = editMode;      // 调整态只留「完成调整」+「恢复默认」
+      colorBtn.closest('.pop-anchor').hidden = editMode;
       doneBtn.hidden = !editMode;
       resetBtn.hidden = !editMode;
       if (!editMode) {
@@ -2285,7 +2600,7 @@
       }
     }
     applyEditMode();
-    editBtn.addEventListener('click', function () { editMode = true; applyEditMode(); });
+    editBtn.addEventListener('click', function () { closeSettings(); editMode = true; applyEditMode(); });
     doneBtn.addEventListener('click', function () { editMode = false; applyEditMode(); });
 
     /* ---------- 单击组名改名 / grp-del 只清除组名 ---------- */
@@ -2664,7 +2979,7 @@
     }, true);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        if (setOpen && popColor && popColor.classList.contains('open')) { closePops(); return; }
+        if (popColor && popColor.classList.contains('open')) { closePops(); return; }
         if (setOpen) { closeSettings(); return; }
         disarmAll();
         cancelPress(); if (drag) endDrag();
