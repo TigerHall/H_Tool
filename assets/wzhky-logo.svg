@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="512" height="512">
+  <defs>
+    <linearGradient id="plane" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9c9"/>
+      <stop offset="1" stop-color="#6aa86a"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 拍摄范围：梯形（近机头窄、远端宽），淡绿半透明填充 + 实线描边，与飞机留间距 -->
+  <path d="M460 270 L320 40 L704 40 L564 270 Z"
+        fill="#cde8cd" fill-opacity="0.35"
+        stroke="#3f8c3f" stroke-width="22" stroke-linejoin="round"/>
+
+  <!-- 飞机：机头朝上，两侧满宽，无描边，内凹点向两侧外移 -->
+  <path d="M1024 1000 L580 840 L513 477 L444 840 L0 1000 L512 320 Z" fill="url(#plane)"/>
+</svg>
