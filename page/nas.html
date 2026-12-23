@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NAS 与影像访问</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext x='50' y='84' text-anchor='middle' font-size='100'%3E%F0%9F%97%84%3C/text%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #f2f5fa;
+    --panel: #ffffff;
+    --ink: #14213d;
+    --text: #334155;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --blue: #1d4ed8;
+    --blue-dark: #1e3a8a;
+    --blue-soft: #eff6ff;
+    --shadow: 0 6px 24px rgba(15, 23, 42, .07);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #11151c;
+      --panel: #1b2230;
+      --ink: #f1f5f9;
+      --text: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, .1);
+      --blue: #60a5fa;
+      --blue-dark: #2563eb;
+      --blue-soft: rgba(96, 165, 250, .12);
+      --shadow: 0 6px 24px rgba(0, 0, 0, .3);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+    padding: 36px 20px 52px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  .head { margin-bottom: 26px; }
+  .head h1 { font-size: 1.75rem; font-weight: 700; color: var(--ink); letter-spacing: .01em; }
+  .head p { font-size: .9rem; color: var(--muted); margin-top: 6px; }
+
+  /* 公网入口：最醒目 */
+  .portal {
+    display: block;
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+    color: #fff;
+    border-radius: 14px;
+    padding: 22px 26px;
+    text-decoration: none;
+    box-shadow: 0 12px 30px rgba(29, 78, 216, .24);
+    transition: transform .18s ease, box-shadow .18s ease;
+    margin-bottom: 24px;
+  }
+  .portal:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(29, 78, 216, .34); }
+  .portal-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .portal .tag { font-size: .72rem; font-weight: 700; letter-spacing: .06em; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.28); padding: 3px 10px; border-radius: 999px; }
+  .portal h2 { font-size: 1.25rem; font-weight: 700; margin-top: 10px; }
+  .portal p { font-size: .86rem; color: rgba(255,255,255,.86); margin-top: 2px; }
+  .portal .addr { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 1.05rem; font-weight: 700; font-family: ui-monospace, Consolas, monospace; word-break: break-all; }
+  .portal svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+  }
+  .card .ico {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--blue-soft); color: var(--blue);
+    display: grid; place-items: center; margin-bottom: 12px;
+  }
+  .card .ico svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .card h2 { font-size: 1.08rem; font-weight: 700; color: var(--ink); }
+  .card .use { font-size: .84rem; color: var(--muted); margin-top: 4px; min-height: 2.6em; }
+  .links { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+  .lk {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 14px; border-radius: 10px;
+    text-decoration: none; font-size: .92rem; font-weight: 600;
+    transition: transform .15s ease, filter .15s ease, background .15s ease;
+  }
+  .lk:hover { transform: translateY(-1px); filter: brightness(1.05); }
+  .lk-main { background: var(--blue); color: #fff; }
+  .lk-sub { background: var(--blue-soft); color: var(--blue); border: 1px solid color-mix(in srgb, var(--blue) 28%, transparent); }
+  .lk .info { min-width: 0; }
+  .lk .label { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; opacity: .8; }
+  .lk .url { display: block; font-family: ui-monospace, Consolas, monospace; font-size: .88rem; font-weight: 700; word-break: break-all; }
+  .lk .arrow { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .note { margin-top: 22px; font-size: .8rem; color: var(--muted); }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+    .card .use { min-height: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <h1>NAS 与影像访问</h1>
+    <p>点击下方链接直接跳转 · 外网使用 QuickConnect，内网限院区局域网</p>
+  </header>
+
+  <a class="portal" href="https://wzhky.com/" target="_blank" rel="noopener">
+    <div class="portal-top">
+      <span class="tag">公网平台 · 重点入口</span>
+      <svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+    </div>
+    <h2>低空影像一张图</h2>
+    <p>公网访问主站 · 无人机 / 手机外业影像与多期底图</p>
+    <div class="addr"><span>https://wzhky.com/</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+  </a>
+
+  <div class="grid">
+    <section class="card">
+      <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="7" cy="16.5" r="1" fill="currentColor" stroke="none"/><path d="M12 7.5h5M12 16.5h5"/></svg></div>
+      <h2>温州海洋 NAS</h2>
+      <p class="use">主要用于蓝湾和遥感影像一张图的照片存储</p>
+      <div class="links">
+        <a class="lk lk-main" href="https://wzhy.quickconnect.to/" target="_blank" rel="noopener">
+          <span class="info"><span class="label">外网访问</span><span class="url">https://wzhy.quickconnect.to/</span></span>
+          <svg class="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="lk lk-sub" href="http://192.168.112.60/" target="_blank" rel="noopener">
+          <span class="info"><span class="label">内网访问</span><span class="url">http://192.168.112.60/</span></span>
+          <svg class="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="7" cy="16.5" r="1" fill="currentColor" stroke="none"/><path d="M12 7.5h5M12 16.5h5"/></svg></div>
+      <h2>院内 NAS</h2>
+      <p class="use">院里的第一个 NAS，主要用于工作资料存储</p>
+      <div class="links">
+        <a class="lk lk-main" href="https://wzhky.quickconnect.to/" target="_blank" rel="noopener">
+          <span class="info"><span class="label">外网访问</span><span class="url">https://wzhky.quickconnect.to/</span></span>
+          <svg class="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="lk lk-sub" href="http://192.168.112.2/" target="_blank" rel="noopener">
+          <span class="info"><span class="label">内网访问</span><span class="url">http://192.168.112.2/</span></span>
+          <svg class="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <p class="note">提示：内网地址仅可在院区网络内打开；外网链接通过群晖 QuickConnect 连接对应 NAS。</p>
+</div>
+</body>
+</html>

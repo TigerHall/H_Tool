@@ -41,6 +41,7 @@
     --acrylic-shadow: 0 28px 68px -12px rgba(0, 0, 0, .30), 0 2px 8px rgba(0, 0, 0, .12);
     --menu-hover: rgba(0, 0, 0, .055);
     --smoke: rgba(0, 0, 0, .30);
+    --veil: none;
   }
   :root[data-theme="dark"] {
     --bg: #111416;
@@ -83,12 +84,18 @@
     -webkit-font-smoothing: antialiased;
     transition: background-color .25s, color .25s;
   }
-  /* 有壁纸时：文字需要更实的 halo 才看得清 */
-  body.has-photo { --halo: rgba(255, 255, 255, .96); }
-  :root[data-theme="dark"] body.has-photo { --halo: rgba(0, 0, 0, .82); }
-
+  /* 壁纸无额外遮罩，保持照片原色；仅图标名称做桌面式描边 */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--veil);
+  }
   .wrap {
     position: relative;
+    z-index: 1;
     width: min(100%, var(--content-max));
     height: 100%;
     max-height: 100%;
@@ -377,12 +384,24 @@
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--ink);
-    /* 材质上的文字：不用平灰，提高对比 + halo（壁纸上用更实的一圈） */
+    /* 材质上的文字：不用平灰，提高对比 + halo */
     text-shadow: 0 1px 2px var(--halo), 0 0 1px var(--halo);
     transition: color .16s;
   }
-  body.has-photo .name { text-shadow: 0 0 2px var(--halo), 0 1px 3px var(--halo); }
+  /* 有壁纸时：桌面图标式白字 + 明显深色描边，不加底板 */
+  body.has-photo .name {
+    color: #fff;
+    font-weight: 700;
+    text-shadow:
+      -1px -1px 0 rgba(0, 0, 0, .88),
+       1px -1px 0 rgba(0, 0, 0, .88),
+      -1px  1px 0 rgba(0, 0, 0, .88),
+       1px  1px 0 rgba(0, 0, 0, .88),
+       0 0 3px rgba(0, 0, 0, .92),
+       0 2px 4px rgba(0, 0, 0, .55);
+  }
   .tile:hover .name, .tile:focus-visible .name { color: var(--accent-ink); }
+  body.has-photo .tile:hover .name, body.has-photo .tile:focus-visible .name { color: var(--accent); }
   /* 右键菜单：Win11 Acrylic 亚克力（浮层，强模糊 + 半透明底 + 细描边 + 顶部高光） */
   .ctx-menu {
     position: fixed;
@@ -1017,7 +1036,7 @@
   }
   @media (prefers-contrast: more) {
     .app, .top-actions .icon-btn, .sheet, .ctx-menu { border-color: color-mix(in srgb, var(--ink) 40%, transparent); }
-    .name { text-shadow: none; }
+    body:not(.has-photo) .name { text-shadow: none; }
   }
 </style>
 </head>
@@ -2215,18 +2234,20 @@
       { id: 'pdf-print',     cls: 't-green', emoji: '🖨️', ey: 85.5, name: 'PDF 批量打印', desc: '拖入 PDF 与图片，排序后一次打印', href: 'page/print.html' },
       { id: 'pdf-book',      cls: 't-brick', emoji: '🧰', ey: 78.5, name: 'PDF 工具箱',   desc: '小册子、海报、普通打印', href: 'page/booklet.html' },
       { id: 'pdf-watermark', cls: 't-rose',  emoji: '🖋️', ey: 84.5, name: 'PDF 文字水印', desc: '批量添加中文水印并预览', href: 'page/watermark.html' },
+      { id: 'pdf-hd',        cls: 't-blue',  emoji: '📄', ey: 85, name: 'PDF 高清转换', desc: '报告PDF高清转换器：Word 高清转 PDF', href: 'page/pdf-hd.html' },
       { id: 'dji-gps',       cls: 't-blue',  emoji: '🚁', ey: 80, name: '无人机 GPS',  desc: '查看照片 EXIF 位置与相机参数', href: 'page/drone.html' },
       { id: 'adcp',          cls: 't-teal',  emoji: '🌊', ey: 83, name: '水文 ADCP',   desc: '提取整点流速、流向、层位数据', href: 'page/adcp.html' },
       { id: 'tides',         cls: 't-cyan',  img: 'assets/tides-logo.png', emoji: '🏖️', ey: 84, name: '大鱼潮汐表',  desc: '全国港口潮汐时间与潮高查询', href: 'https://www.chaoxibiao.net/' },
       { id: 'wzhky',         cls: 't-green', img: 'assets/wzhky-logo.svg', emoji: '🗺️', ey: 84, name: '低空影像一张图', desc: '主站 · 无人机/手机外业影像与多期底图', href: 'https://www.wzhky.com/' },
       { id: 'bid-radar',     cls: 't-plum',  emoji: '📡', ey: 90, fs: 90, name: '招投标雷达',   desc: '抓取招投标公告与中标信息', href: 'https://4mrwjzhwx8df5.doubao.link/app/app_17m75u8thgn' },
       { id: 'bid-strength',  cls: 't-amber', emoji: '🔍', ey: 88, fs: 90, name: '投标实力快查', desc: '查询企业投标资质与业绩', href: 'https://www.workbuddy.link/p/k4T3fnA4Lej6NkeXXiL6TI' },
-      { id: 'favicon',       cls: 't-plum',  emoji: '😀', ey: 85.5, name: 'Favicon 测试', desc: '测量 emoji 居中并生成 favicon', href: 'page/favicon.html' }
+      { id: 'favicon',       cls: 't-plum',  emoji: '😀', ey: 85.5, name: 'Favicon 测试', desc: '测量 emoji 居中并生成 favicon', href: 'page/favicon.html' },
+      { id: 'nas',           cls: 't-amber', emoji: '🗄️', ey: 84, name: 'NAS 访问', desc: '温州海洋 / 院内 NAS 与低空影像一张图', href: 'page/nas.html' }
     ];
     var DEFAULT_LAYOUT = [
-      { name: '', tiles: ['pdf-print', 'pdf-book', 'pdf-watermark'] },
+      { name: '', tiles: ['pdf-print', 'pdf-book', 'pdf-watermark', 'pdf-hd'] },
       { name: '', tiles: ['dji-gps', 'adcp', 'wzhky'] },
-      { name: '', tiles: ['tides', 'bid-radar', 'bid-strength'] }
+      { name: '', tiles: ['tides', 'bid-radar', 'bid-strength', 'nas'] }
     ];
     var LINKS_KEY = 'htool-links-v1';
     var STORE_KEY = 'htool-layout-v2';
@@ -2292,7 +2313,7 @@
     restoreBuiltins();
 
     // 默认集迁移（一次性）：主页重排为三组（每组 3 个），保留已有分组名，剔除隐藏/失效项
-    var MIGRATE_KEY = 'htool-default-migrate-v7';
+    var MIGRATE_KEY = 'htool-default-migrate-v8';
     if (!readJSON(MIGRATE_KEY, false)) {
       var cur = loadLayout();
       var names = cur && cur.length ? cur.map(function (g) { return g.name || ''; }) : [];
