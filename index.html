@@ -441,8 +441,13 @@
       inset 0 0 0 1px rgba(255, 255, 255, calc(var(--glass-edge) * .72));
   }
   .tile:hover .app .ico, .tile:hover .app .emoji-img, .tile:hover .app .alpha-ico { transform: translate(-50%, -50%) scale(1.04); }
-  /* 调整模式：磁贴可直接拖动排序，不跳转链接；抖动 + 描边示意当前处于编辑态 */
-  body.layout-edit .tile { cursor: grab; }
+  /* 调整模式：磁贴不是链接，可直接拖动排序；抖动 + 描边示意当前处于编辑态 */
+  body.layout-edit .tile {
+    cursor: grab;
+    -webkit-touch-callout: none;
+    touch-action: none;
+  }
+  body.layout-edit .grp-grip { -webkit-touch-callout: none; }
   body.layout-edit .tile:active { cursor: grabbing; }
   body.layout-edit .tile:not(.is-drag):not(.ghost) .app {
     animation: tile-jiggle .42s ease-in-out infinite alternate;
@@ -2447,12 +2452,13 @@
     function makeTile(id) {
       var d = TILES[id];
       if (!d) return null;
-      var a = document.createElement(d.blank ? 'div' : 'a');
+      // 调整态磁贴做成普通 div（非链接），避免 iOS 长按弹出网页悬浮并抢占拖动
+      var a = document.createElement(d.blank || editMode ? 'div' : 'a');
       a.className = 'tile ' + (d.cls || 't-slate') + (d.blank ? ' blank' : '');
       if (d.c) a.style.setProperty('--c', d.c);   // 设置面板选的自定义彩色底，内联覆盖 .t-* 类
       a.dataset.id = id;
       a.draggable = false;
-      if (!d.blank) { a.target = '_blank'; a.rel = 'noopener'; a.href = d.href; }
+      if (!d.blank && !editMode) { a.target = '_blank'; a.rel = 'noopener'; a.href = d.href; }
       var app = document.createElement('span');
       app.className = 'app';
       if (d.blank) {
@@ -2630,6 +2636,29 @@
     /* ---------- 调整模式：锁定展示态 ↔ 调整态（拖拽排序、右键编辑，不跳转链接） ---------- */
     var editBtn = document.getElementById('editBtn');
     var doneBtn = document.getElementById('doneBtn');
+    // 编辑态用 div（无 href），展示态还原为 a 链接；保留 class / style / dataset / 子节点
+    function syncTileLink(tile, isEdit) {
+      var d = TILES[tile.dataset.id];
+      var wantA = !isEdit && d && !d.blank;
+      if ((tile.tagName === 'A') === wantA) {
+        if (wantA) { tile.target = '_blank'; tile.rel = 'noopener'; tile.href = d.href; }
+        else tile.removeAttribute('href');
+        return tile;
+      }
+      var next = document.createElement(wantA ? 'a' : 'div');
+      for (var i = 0; i < tile.attributes.length; i++) {
+        var at = tile.attributes[i];
+        if (!wantA && (at.name === 'href' || at.name === 'target' || at.name === 'rel')) continue;
+        next.setAttribute(at.name, at.value);
+      }
+      if (wantA) { next.target = '_blank'; next.rel = 'noopener'; next.href = d.href; }
+      while (tile.firstChild) next.appendChild(tile.firstChild);
+      tile.parentNode.replaceChild(next, tile);
+      return next;
+    }
+    function syncTilesLink(isEdit) {
+      allTiles().forEach(function (t) { syncTileLink(t, isEdit); });
+    }
     function applyEditMode() {
       document.body.classList.toggle('layout-edit', editMode);
       editBtn.hidden = editMode;
@@ -2643,6 +2672,7 @@
         closeCtxMenu();
         board.classList.remove('is-editing');
       }
+      syncTilesLink(editMode);
     }
     applyEditMode();
     editBtn.addEventListener('click', function () { closeSettings(); editMode = true; applyEditMode(); });
@@ -2771,7 +2801,7 @@
         if (t.dataset.id !== editTarget.id) return;
         var nameEl = t.querySelector('.name');
         if (nameEl) nameEl.textContent = editTarget.name || editTarget.href;
-        if (!editTarget.blank) t.href = editTarget.href;
+        if (!editTarget.blank) syncTileLink(t, editMode);
       });
       closeEdit();
       renderApps();
@@ -2780,6 +2810,7 @@
     board.addEventListener('contextmenu', function (e) {
       if (!editMode) return;        // 展示态用浏览器默认菜单，不弹编辑菜单
       e.preventDefault();
+      if (drag) return;             // 拖动中不弹菜单，避免打断 iOS 长按移动
       var tile = e.target.closest('.tile');
       var g = e.target.closest('.group');
       if (tile) showTileMenu(tile, e.clientX, e.clientY);
