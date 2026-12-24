@@ -1,0 +1,16 @@
+{
+  "name": "H_Tool",
+  "short_name": "H_Tool",
+  "description": "自制实用小工具集合，纯前端本地处理",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef0ee",
+  "theme_color": "#99cc99",
+  "icons": [
+    { "src": "assets/favicon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/favicon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/favicon.webp", "sizes": "128x128", "type": "image/webp", "purpose": "any" }
+  ]
+}
