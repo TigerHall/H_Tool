@@ -146,6 +146,7 @@ h1 {
   font-size: .75rem; color: var(--ink-2); margin-bottom: 6px;
 }
 .sp-label b { font-weight: 600; color: var(--ink); }
+.sp-note { font-size: .75rem; color: var(--ink-3); line-height: 1.5; }
 .seg {
   display: flex; gap: 3px; padding: 3px;
   background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px;
@@ -470,6 +471,23 @@ body.has-files .top-stats { display: block; }
       <div class="settings-pop" id="settingsPop" role="dialog" aria-label="设置">
         <div class="sp-title"><svg><use href="#i-settings"/></svg>设置</div>
         <div class="sp-row">
+          <div class="sp-label"><span>打印面</span><b id="duplexHint"></b></div>
+          <div class="seg" data-key="duplex">
+            <button type="button" data-val="duplex">双面</button>
+            <button type="button" data-val="simplex">单面</button>
+          </div>
+        </div>
+        <div class="sp-row" id="sepRow">
+          <div class="sp-label"><span>文件之间</span><b id="sepHint"></b></div>
+          <div class="seg" data-key="separate">
+            <button type="button" data-val="newpage">新开一页</button>
+            <button type="button" data-val="flow">连续</button>
+          </div>
+        </div>
+        <div class="sp-row" id="simplexTip" hidden>
+          <div class="sp-note">单面打印每个文件天然从新纸开始，无需补空白页。</div>
+        </div>
+        <div class="sp-row">
           <div class="sp-label"><span>纸张方向</span></div>
           <div class="seg" data-key="paper">
             <button type="button" data-val="landscape">横向 A4</button>
@@ -509,7 +527,7 @@ body.has-files .top-stats { display: block; }
       <svg class="i-sun"><use href="#i-sun"/></svg>
       <svg class="i-moon"><use href="#i-moon"/></svg>
     </button>
-    <button class="btn btn-primary btn-print" id="goBtn" type="button" disabled>
+    <button class="btn btn-primary btn-print" id="goBtn" type="button" title="合并为一个 PDF，一次打印；双面分隔可在设置中配置" disabled>
       <svg><use href="#i-print"/></svg><span id="goLabel">合并打印</span>
     </button>
   </header>
@@ -586,7 +604,7 @@ body.has-files .top-stats { display: block; }
   var ctxId = null;        // 右键目标文件 id
 
   /* ---------- 图片设置（二级菜单） ---------- */
-  var defaults = { paper: 'landscape', rotate: 'auto', fit: 'contain', quality: 0.92 };
+  var defaults = { duplex: 'duplex', separate: 'newpage', paper: 'landscape', rotate: 'auto', fit: 'contain', quality: 0.92 };
   var settings = loadSettings();
   function loadSettings() {
     var s = {};
@@ -608,6 +626,11 @@ body.has-files .top-stats { display: block; }
       });
     });
     $('rotateVal').textContent = settings.rotate === 'auto' ? '开' : '关';
+    var duplex = settings.duplex === 'duplex';
+    $('sepRow').hidden = !duplex;
+    $('simplexTip').hidden = duplex;
+    $('duplexHint').textContent = duplex ? '注意背面对齐' : '每页一张纸';
+    $('sepHint').textContent = settings.separate === 'newpage' ? '自动补空页' : '不插空';
   }
   function closeSettings() {
     $('settingsPop').classList.remove('on');
@@ -1298,6 +1321,7 @@ body.has-files .top-stats { display: block; }
       });
     });
   }
+  /* ---------- 合并 & 打印（单 PDF 一次打印，按设置插入空白页） ---------- */
   function addOne(pdf, x) {
     if (x.kind === 'image') return addImagePage(pdf, x);
     var PDFLib = window.PDFLib;
@@ -1308,8 +1332,6 @@ body.has-files .top-stats { display: block; }
     return load.then(function (doc) { return pdf.copyPages(doc, doc.getPageIndices()); })
       .then(function (pages) { pages.forEach(function (p) { pdf.addPage(p); }); });
   }
-
-  /* ---------- 合并 & 打印 ---------- */
   function setBusy(on) {
     merging = on;
     goBtn.disabled = on || !items.length;
@@ -1323,6 +1345,12 @@ body.has-files .top-stats { display: block; }
     var usable = items.filter(function (x) { return x.state === 'ready'; });
     if (!usable.length) { toast('没有可打印的文件', true); return; }
 
+    var duplex = settings.duplex === 'duplex';
+    var newPage = duplex && settings.separate === 'newpage';
+    var tip = duplex
+      ? (newPage ? '双面 · 文件间自动补空白页' : '双面 · 文件连续打印')
+      : '单面 · 每个文件从新纸开始';
+
     setBusy(true);
     var printWin = window.open('', '_blank');
     if (!printWin) {
@@ -1330,15 +1358,14 @@ body.has-files .top-stats { display: block; }
       toast('浏览器拦截了新窗口，请允许弹出窗口后重试', true);
       return;
     }
-    printWin.document.write(printPageHTML());
+    printWin.document.write(printPageHTML(tip));
     printWin.document.close();
 
     var PDFLib = window.PDFLib;
-    var out = null, done = 0;
+    var out = null, done = 0, blankPages = 0;
     var totalPages = usable.reduce(function (a, x) { return a + (x.pages || 1); }, 0);
     // 进度含三段：逐文件合并 → 生成 PDF → 打开打印预览。后两段占位，避免进度提前跑满 100%
     var TOTAL_STEPS = usable.length + 2;
-    // pdf-lib 文档实例只能通过异步 create() 获得
     var chain = PDFLib.PDFDocument.create().then(function (doc) { out = doc; });
 
     function paintPrint(label, phase) {
@@ -1360,11 +1387,21 @@ body.has-files .top-stats { display: block; }
     }
     paintPrint('', 'merge');
 
-    usable.forEach(function (x) {
+    usable.forEach(function (x, i) {
       chain = chain.then(function () {
         goLabel.textContent = '处理中 ' + (done + 1) + '/' + usable.length;
         paintPrint(x.name, 'merge');
+        var before = out.getPageCount();
         return addOne(out, x).then(function () {
+          // 双面 + 新开一页：前一文件为奇数页时补 1 页空白，使下一文件落在下一张纸正面
+          if (newPage && i < usable.length - 1) {
+            var added = out.getPageCount() - before;
+            if (added % 2 === 1) {
+              var last = out.getPage(out.getPageCount() - 1);
+              out.addPage([last.getWidth(), last.getHeight()]);
+              blankPages++;
+            }
+          }
           done++;
           paintPrint(x.name, 'merge');
           return yieldUI(); // 让出主线程，保持界面响应
@@ -1373,19 +1410,19 @@ body.has-files .top-stats { display: block; }
     });
 
     chain.then(function () {
-      paintPrint('共 ' + totalPages + ' 页', 'save'); // 生成 PDF：进度停在倒数第二格
-      return yieldUI(); // 让"正在生成 PDF 文件…"渲染出来
+      paintPrint('共 ' + (totalPages + blankPages) + ' 页', 'save');
+      return yieldUI();
     }).then(function () {
       return out.save();
     }).then(function (bytes) {
       goLabel.textContent = '正在打印…';
-      paintPrint('即将弹出打印窗口', 'open'); // 100%
+      paintPrint('即将弹出打印窗口', 'open');
       var blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
       return yieldUI().then(function () {
         printWin.location.href = blobUrl;
         waitAndPrint(printWin, blobUrl);
         setTimeout(function () { setBusy(false); }, 300);
-        toast('已发送到打印，共 ' + usable.length + ' 个文件');
+        toast('已合并为 1 个 PDF 并发送打印' + (blankPages ? '（补 ' + blankPages + ' 页空白）' : ''));
       });
     }).catch(function (err) {
       try { printWin.close(); } catch (e) {}
@@ -1395,7 +1432,7 @@ body.has-files .top-stats { display: block; }
   });
 
   // 打印窗口的进度页：与工具简约风格一致，墨绿进度条
-  function printPageHTML() {
+  function printPageHTML(tip) {
     return '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
       '<title>正在准备打印…</title>' +
       '<style>' +
@@ -1406,7 +1443,8 @@ body.has-files .top-stats { display: block; }
       '.mark{width:52px;height:52px;margin:0 auto 20px;border-radius:14px;background:#99cc99;display:grid;place-items:center}' +
       '.mark svg{width:27px;height:27px;fill:none;stroke:#16331f;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}' +
       'h1{font-size:1.05rem;font-weight:650;margin:0 0 5px}' +
-      '.sub{color:#7a8a7d;font-size:.8125rem;margin:0 0 24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.sub{color:#7a8a7d;font-size:.8125rem;margin:0 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.tip{color:#7a8a7d;font-size:.75rem;margin:0 0 22px}' +
       '.track{height:7px;border-radius:99px;background:#e2e9e1;overflow:hidden}' +
       '.fill{height:100%;width:0;border-radius:99px;background:#5f9e5f;transition:width .2s ease}' +
       '.row{display:flex;justify-content:space-between;margin-top:12px;font-size:.75rem;color:#7a8a7d;' +
@@ -1419,6 +1457,7 @@ body.has-files .top-stats { display: block; }
       '<path d="M6 15h12v6H6z"/></svg></div>' +
       '<h1 id="pg-title">正在准备打印…</h1>' +
       '<p class="sub" id="pg-file"></p>' +
+      '<p class="tip">' + tip + '</p>' +
       '<div class="track"><div class="fill" id="pg-fill"></div></div>' +
       '<div class="row"><span id="pg-num">0 / 0</span><b id="pg-pct">0%</b></div>' +
       '</div>';
@@ -1441,7 +1480,7 @@ body.has-files .top-stats { display: block; }
     }
     // 优先用 load 事件，PDF 一就绪立即打印
     try { win.addEventListener('load', fire); } catch (e) {}
-    // 短轮询兜底：50ms × 40 = 2s（原来 150ms × 40 = 6s）
+    // 短轮询兜底：50ms × 40 = 2s
     timer = setInterval(function () {
       tries++;
       var ready = false;
