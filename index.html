@@ -1052,7 +1052,8 @@
   .set-card.wx-card { overflow: visible; }
   .set-card.wx-card .set-row:first-child { border-radius: var(--r-ctrl) var(--r-ctrl) 0 0; }
   .set-card.wx-card .set-row:last-child { border-radius: 0 0 var(--r-ctrl) var(--r-ctrl); }
-  .set-wx-row input { flex: 0 1 240px; min-width: 0; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-ctrl-sm); background: color-mix(in srgb, var(--panel) 80%, transparent); color: var(--ink); font: inherit; }
+  .set-wx-row .set-k { flex: none; }
+  .set-wx-row input { flex: 1; min-width: 0; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-ctrl-sm); background: color-mix(in srgb, var(--panel) 80%, transparent); color: var(--ink); font: inherit; }
   .set-wx-row input:focus { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
   body.no-status .set-wx-row { opacity: .48; }
   .wx-suggest {
@@ -1322,7 +1323,7 @@
     <nav class="board" aria-label="工具"></nav>
 
     <div class="bottom-dock">
-      <section class="status" id="statusBar" aria-label="时间与天气">
+      <section class="status" id="statusBar" aria-label="时间与天气信息条">
         <div class="st-block">
           <span class="st-clock" id="stClock">--:--</span>
           <span class="st-date st-extra" id="stDate"></span>
@@ -1375,13 +1376,10 @@
       </form>
 
       <div class="set-card wx-card">
-        <div class="set-row">
-          <span class="set-k">显示时间与天气条</span>
-          <button class="switch" id="statusTog" type="button" role="switch" aria-checked="true" aria-label="显示时间与天气条"><span class="sw-knob"></span></button>
-        </div>
         <div class="set-row set-wx-row">
-          <label class="set-k" for="wxCity">天气城市</label>
-          <input id="wxCity" type="search" placeholder="搜索城市" autocomplete="off" />
+          <span class="set-k">显示信息条</span>
+          <button class="switch" id="statusTog" type="button" role="switch" aria-checked="true" aria-label="显示信息条"><span class="sw-knob"></span></button>
+          <input id="wxCity" type="search" placeholder="搜索城市" aria-label="天气城市" autocomplete="off" />
           <div class="wx-suggest" id="wxSuggest" role="listbox" aria-label="城市候选" hidden></div>
         </div>
       </div>
@@ -3676,7 +3674,7 @@
         lsSet(STATUS_KEY, statusOn ? 'on' : 'off');
         applyStatus();
         if (statusOn) loadWeather();
-        toast(statusOn ? '已显示时间与天气' : '已隐藏时间与天气');
+        toast(statusOn ? '已显示信息条' : '已隐藏信息条');
       });
       var usage = {};
       try { usage = JSON.parse(ls(USAGE_KEY) || '{}') || {}; } catch (e) { usage = {}; }
