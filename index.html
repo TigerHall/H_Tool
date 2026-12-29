@@ -184,7 +184,7 @@
     cursor: default; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
   .status * { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  .st-block, .wx-info {
+  .st-block {
     display: flex; flex-direction: column; gap: 0; line-height: 1.2;
     transition: gap .22s ease;
   }
@@ -193,9 +193,9 @@
     transition: max-height .22s ease, opacity .18s ease;
   }
   .status:hover, .status:focus-within, .status.expanded { padding: 9px 16px; }
-  .status:hover .st-block, .status:hover .wx-info,
-  .status:focus-within .st-block, .status:focus-within .wx-info,
-  .status.expanded .st-block, .status.expanded .wx-info { gap: 3px; }
+  .status:hover .st-block, .status:hover .wx,
+  .status:focus-within .st-block, .status:focus-within .wx,
+  .status.expanded .st-block, .status.expanded .wx { gap: 3px; }
   .status:hover .st-extra, .status:focus-within .st-extra, .status.expanded .st-extra {
     max-height: 1.4em; opacity: 1;
   }
@@ -210,14 +210,18 @@
   .st-term { color: var(--accent-ink); font-weight: 550; }
   .st-sep { margin: 0 4px; opacity: .55; }
   .wx {
-    flex: none; display: inline-flex; align-items: center; gap: 6px;
+    flex: none; display: flex; flex-direction: column; align-items: center; gap: 0; line-height: 1.2;
+    transition: gap .22s ease;
     padding: 0; border: 0;
     background: transparent; box-shadow: none;
     color: inherit; font: inherit; cursor: pointer;
   }
-  .wx-ico, .wx-ico svg { width: 24px; height: 24px; display: block; overflow: visible; }
-  .wx-info { align-items: flex-start; }
-  .wx-t { font-size: .92rem; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .wx-main { display: inline-flex; align-items: center; gap: 8px; }
+  .wx-ico, .wx-ico svg { width: 26px; height: 26px; display: block; overflow: visible; }
+  .wx-t {
+    font-size: 1.42rem; font-weight: 650; letter-spacing: -.035em; line-height: 1;
+    font-variant-numeric: tabular-nums; color: var(--ink); text-shadow: 0 1px 6px var(--halo);
+  }
   .wx-d { font-size: .68rem; color: var(--muted); }
   .wx:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; border-radius: 4px; }
   .wx .sun-rays { transform-origin: 22px 22px; animation: wx-spin 30s linear infinite; }
@@ -235,7 +239,7 @@
   body.no-status .board { padding-bottom: 72px; }
   @media (max-width: 420px) {
     .status { padding: 6px 12px; gap: 12px; }
-    .st-clock { font-size: 1.2rem; }
+    .st-clock, .wx-t { font-size: 1.2rem; }
     .st-lunar, .st-date, .st-greet, .wx-d { font-size: .66rem; }
   }
   @media (prefers-reduced-motion: reduce) { .wx * { animation: none !important; } }
@@ -1333,11 +1337,11 @@
           <span class="st-greet"><span class="st-term" id="stTerm"></span><span class="st-sep" aria-hidden="true">·</span><span id="stGreet"></span></span>
         </div>
         <button class="wx" id="wxCard" type="button" hidden aria-label="天气，点击刷新">
-          <span class="wx-ico" id="wxIco" aria-hidden="true"></span>
-          <span class="wx-info">
+          <span class="wx-main">
+            <span class="wx-ico" id="wxIco" aria-hidden="true"></span>
             <span class="wx-t" id="wxTemp"></span>
-            <span class="wx-d st-extra" id="wxCityLbl"></span>
           </span>
+          <span class="wx-d st-extra" id="wxCityLbl"></span>
         </button>
       </section>
     </div>
@@ -3695,8 +3699,6 @@
                 '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'];
       var TN = ['小寒', '大寒', '立春', '雨水', '惊蛰', '春分', '清明', '谷雨', '立夏', '小满', '芒种', '夏至',
                 '小暑', '大暑', '立秋', '处暑', '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至'];
-      var ST = [0, 21208, 42467, 63836, 85337, 107014, 128867, 150921, 173149, 195551, 218072, 240693,
-                263343, 285989, 308563, 331033, 353350, 375494, 397447, 419210, 440795, 462224, 483532, 504758];
       function ganzhi(y) {
         var i = (y - 1984) % 60; if (i < 0) i += 60;   // 1984 为甲子年
         return GAN[i % 10] + ZHI[i % 12];
@@ -3710,17 +3712,33 @@
           return (p.yearName || ganzhi(d.getFullYear())) + '年 · ' + (mi >= 0 ? LM[mi] : p.month) + (LD[di - 1] || di);
         } catch (e) { return ganzhi(d.getFullYear()) + '年'; }
       }
-      /* 当前所处节气（北京时间，1900-2100 精度足够） */
-      function solarTerm(d) {
-        var y = d.getFullYear(), md = (d.getMonth() + 1) * 100 + d.getDate(), cur = '';
-        for (var yy = y - 1; yy <= y; yy++) {
-          for (var n = 0; n < 24; n++) {
-            var t = 31556925974.7 * (yy - 1900) + ST[n] * 60000 + Date.UTC(1900, 0, 6, 2, 5) + 28800000;
-            var s = new Date(t), smd = (s.getUTCMonth() + 1) * 100 + s.getUTCDate();
-            if (smd <= md) cur = TN[n];
+      /* 太阳视黄经（Meeus 低精度式，误差 < 5 分钟） */
+      function sunLon(ms) {
+        var T = (ms / 86400000 + 2440587.5 - 2451545.0) / 36525;
+        var L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T * T;
+        var M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) * Math.PI / 180;
+        var C = (1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(M)
+              + (0.019993 - 0.000101 * T) * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M);
+        return (L0 + C - 0.00569 - 0.00478 * Math.sin((125.04 - 1934.136 * T) * Math.PI / 180)) % 360;
+      }
+      /* 距下一节气天数：按太阳黄经每 15° 求交时刻，北京日历日差 */
+      function termCountdown(d) {
+        var b = new Date(d.getTime() + 28800000);
+        var today = Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate());
+        var lam = sunLon(d.getTime());
+        for (var k = 1; k <= 2; k++) {
+          var target = (Math.floor(lam / 15) + k) * 15;
+          var est = d.getTime() + ((target - lam + 360) % 360) / 0.9856 * 86400000;
+          var lo = est - 2 * 86400000, hi = est + 2 * 86400000;
+          for (var i = 0; i < 28; i++) {
+            var mid = (lo + hi) / 2;
+            if ((sunLon(mid) - target + 540) % 360 - 180 < 0) lo = mid; else hi = mid;
           }
+          var s = new Date((lo + hi) / 2 + 28800000);
+          var day = Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate());
+          if (day > today) return '距' + TN[Math.round((target % 360 - 285 + 360) % 360 / 15)] + ' ' + (day - today) / 86400000 + ' 天';
         }
-        return cur || '冬至';   // 小寒之前仍属上一年冬至
+        return '';
       }
       function tickClock() {
         var d = new Date(), h = d.getHours(), m = d.getMinutes();
@@ -3728,7 +3746,7 @@
         greetEl.textContent = h < 5 || h >= 23 ? '夜深了' : h < 10 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好';
         dateEl.textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + WEEK[d.getDay()];
         lunarEl.textContent = lunarText(d);
-        termEl.textContent = solarTerm(d);
+        termEl.textContent = termCountdown(d);
       }
       tickClock();
       setInterval(tickClock, 15000);
@@ -3811,12 +3829,22 @@
         else if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) body = cloud + flake(17, 37) + flake(27, 38);
         else if (code >= 95) body = cloud + '<path class="bolt" d="M23 32l-4.5 6.5h3.2L20 43l5.2-7h-3.2z" fill="#FFC42E"/>';
         else body = cloud;
-        return '<svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + defs + body + '</svg>';
+        return '<svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + defs + '<g class="wx-body">' + body + '</g></svg>';
       }
-      function fetchJSON(url, ms) {
+      /* 按图形实际包围盒把图标内容垂直居中到 viewBox 中线 */
+      function centerWxIcon() {
+        var g = wxIco.querySelector('g.wx-body');
+        if (!g) return;
+        var b = g.getBBox();
+        if (b.height) g.setAttribute('transform', 'translate(0 ' + (22 - b.y - b.height / 2).toFixed(2) + ')');
+      }
+      function fetchJSON(url, ms, headers) {
         var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         var t = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 6000);
-        return fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) {
+        var opt = {};
+        if (ctl) opt.signal = ctl.signal;
+        if (headers) opt.headers = headers;
+        return fetch(url, opt).then(function (r) {
           if (!r.ok) throw new Error('HTTP ' + r.status);
           return r.json();
         }).finally(function () { clearTimeout(t); });
@@ -3835,7 +3863,8 @@
         }).catch(function () { return []; });
       }
       function photonCandidates(q) {
-        return fetchJSON('https://photon.komoot.io/api/?q=' + encodeURIComponent(q) + '&limit=12', 5000)
+        return fetchJSON('https://photon.komoot.io/api/?q=' + encodeURIComponent(q) + '&limit=12', 5000,
+          { 'Accept-Language': 'zh-CN,zh;q=0.9' })
           .then(function (j) {
             var out = [];
             ((j && j.features) || []).forEach(function (f) {
@@ -3871,12 +3900,19 @@
             c.score = s;
             out.push(c);
           });
-          out.sort(function (a, b) { return b.score - a.score; });
+          out.sort(function (a, b) {
+            var za = /[\u4e00-\u9fa5]/.test(a.name), zb = /[\u4e00-\u9fa5]/.test(b.name);
+            return (zb ? 1 : 0) - (za ? 1 : 0) || b.score - a.score;
+          });
           return out.slice(0, 6);
         });
       }
+      /* 优先取含简体中文的候选，避免英文地理编码名（如 Wenzhou）直接显示 */
       function resolveCity(input) {
-        return cityCandidates(input).then(function (list) { return list[0] || null; });
+        return cityCandidates(input).then(function (list) {
+          var zh = list.filter(function (c) { return /[\u4e00-\u9fa5]/.test(c.name); });
+          return zh[0] || list[0] || null;
+        });
       }
       function getLocation() {
         try {
@@ -3885,7 +3921,13 @@
         } catch (e) {}
         try {
           var cached = JSON.parse(ls(WGEO_KEY) || 'null');
-          if (cached && isFinite(cached.lat) && isFinite(cached.lon) && Date.now() - cached.t < 864e5) return Promise.resolve(cached);
+          if (cached && isFinite(cached.lat) && isFinite(cached.lon) && Date.now() - cached.t < 864e5) {
+            if (/[\u4e00-\u9fa5]/.test(cached.name || '')) return Promise.resolve(cached);
+            return resolveCity(cached.name).then(function (r) {
+              if (r && r.name) { cached.name = r.name; lsSet(WGEO_KEY, JSON.stringify(cached)); }
+              return cached;
+            }).catch(function () { return cached; });
+          }
         } catch (e) {}
         // ipwho.is 的 zh-CN 城市名是繁体，改取英文城市名再用 Open-Meteo 地理编码转简体
         return fetchJSON('https://ipwho.is/?lang=zh', 4500).then(function (j) {
@@ -3928,6 +3970,7 @@
             wxCard.setAttribute('aria-label', city + ' ' + desc + ' ' + Math.round(c.temperature_2m) + '度，点击刷新');
             wxCard.title = city + (hi != null && lo != null ? ' · ' + lo + '° / ' + hi + '°' : '') + ' · 点击刷新';
             wxCard.hidden = false;
+            centerWxIcon();
           });
         }).catch(hideWeather);
       }
